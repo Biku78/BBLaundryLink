@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { anchorId } from "../data/pageDesign";
 import { Sparkles, Star, BadgeCheck, ShieldCheck, Headphones, Heart, Truck, Clock, Wallet, Gift, MapPin, Search, Copy, ChevronDown, ArrowRight, WashingMachine, Zap, Shirt, Footprints, Bike, Store, LayoutGrid, Package, Mail, HelpCircle, TrendingUp, Users, Timer, Percent } from "lucide-react";
 
 const ICONS = {
@@ -380,7 +381,9 @@ export function PageRenderer({ design, vars, partners, onAction, editor = false 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--bb-section-gap)" }}>
       {blocks.map((block) => (
-        <Block key={block.id} block={block} vars={vars} partners={partners} onAction={onAction} />
+        <div key={block.id} id={anchorId(block)} data-block-anchor={anchorId(block)} style={{ scrollMarginTop: 128 }}>
+          <Block block={block} vars={vars} partners={partners} onAction={onAction} />
+        </div>
       ))}
       {!blocks.length && !editor && (
         <p className="text-center text-sm font-bold py-10" style={{ color: "var(--bb-muted)" }}>No sections published yet.</p>

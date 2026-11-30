@@ -83,7 +83,8 @@ describe("admin console", () => {
     renderAdmin();
     const dock = screen.getAllByRole("navigation").at(-1);
     fireEvent.click(within(dock).getByRole("button", { name: /Settings/ }));
-    fireEvent.click(await screen.findByRole("button", { name: /Reset demo data/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Data tools/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Reset$/i }));
     const saved = JSON.parse(window.localStorage.getItem("bbll:admin:v1"));
     expect(saved.orders.find((o) => o.id === "BB-2841").status).toBe("In wash");
   });

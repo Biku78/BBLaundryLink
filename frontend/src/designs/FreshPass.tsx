@@ -43,6 +43,17 @@ const inp =
   "w-full bg-slate-50 border-2 border-slate-100 focus:border-blue-500 rounded-2xl pl-12 pr-4 py-3 text-sm font-semibold text-slate-900 outline-none transition placeholder:text-slate-400 focus:bg-white focus:shadow-[0_0_0_4px_rgba(37,99,235,0.08)]";
 const lbl = "text-[10px] font-black tracking-[0.14em] text-slate-400 uppercase";
 
+function useScrolled(offset = 8) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > offset);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, [offset]);
+  return scrolled;
+}
+
 export default function Auth({
   onBack,
   onSuccess,
@@ -219,18 +230,20 @@ export default function Auth({
 
       <div className="fresh-pass-container relative z-10 max-w-5xl mx-auto px-4 pt-6 pb-16">
         {/* top bar */}
-        <div className="flex items-center justify-between">
+        <div className={`fresh-pass-topbar flex items-center justify-between gap-2 ${authScrolled ? "scrolled" : ""}`}>
           <button
             onClick={onBack}
             className="inline-flex items-center gap-2 text-xs font-black text-slate-700 bg-white border border-slate-200 px-4 py-2.5 rounded-full shadow-sm hover:border-blue-300 hover:text-blue-600 transition"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Home
           </button>
-          <img
-            src="/images/logo.webp"
-            alt="BB LaundryLink"
-            className="fresh-pass-logo"
-          />
+          <span className="fresh-pass-logo-plate inline-flex items-center justify-center bg-white rounded-full border border-slate-200 shadow-sm px-4 py-2">
+            <img
+              src="/images/logo.webp"
+              alt="BB LaundryLink"
+              className="fresh-pass-logo"
+            />
+          </span>
           <a
             href="mailto:support@bblaundrylink.com"
             className="hidden sm:flex items-center gap-2 text-xs font-bold text-slate-600 bg-white/80 border border-slate-200 px-4 py-2.5 rounded-full shadow-sm"
