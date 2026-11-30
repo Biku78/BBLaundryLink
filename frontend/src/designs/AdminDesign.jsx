@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { LayoutGrid, Package, Store, Users, BadgePercent, Wallet, Star, Settings, Search, Bell, LogOut, ChevronDown, ArrowRight, ShieldCheck, CircleCheck, Truck, SlidersHorizontal, Ban, PackageCheck } from "lucide-react";
+import { LayoutGrid, LayoutTemplate, Package, Store, Users, Users2, BadgePercent, Wallet, Star, Settings, Search, Bell, LogOut, ChevronDown, ArrowRight, ShieldCheck, CircleCheck, Truck, SlidersHorizontal, Ban, PackageCheck } from "lucide-react";
 import { adminActions, inr, subscribe, getSnapshot } from "../services/adminApi";
 import { ORDER_PIPELINE } from "../data/adminData";
 import { logout } from "../features/auth/authSlice";
@@ -10,6 +10,9 @@ import { api } from "../services/api";
 import { Pill, StatusPill, Btn, Sheet, Toast } from "./AdminUI";
 import { CHIP } from "./adminTones";
 import { OverviewPanel, OrdersPanel, PartnersPanel, CustomersPanel, ServicesPanel, OffersPanel, PaymentsPanel, ReviewsPanel, SettingsPanel } from "./AdminPanels";
+import { RolesPanel, StaffPanel } from "./AdminRbac";
+import { CmsPanel } from "./AdminCms";
+import { visibleModules, landingFor } from "../services/adminApi";
 import "./admin.css";
 
 const NAV = [
@@ -21,10 +24,13 @@ const NAV = [
   { id: "offers", label: "Offers", icon: BadgePercent },
   { id: "payments", label: "Payments", icon: Wallet },
   { id: "reviews", label: "Reviews", icon: Star },
+  { id: "cms", label: "Home CMS", icon: LayoutTemplate },
+  { id: "roles", label: "Roles", icon: ShieldCheck },
+  { id: "staff", label: "Admin users", icon: Users2 },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
-const DOCK = ["overview", "orders", "partners", "customers", "settings"];
+const DOCK = ["overview", "orders", "partners", "cms", "settings"];
 
 export default function AdminDashboard() {
   const account = useSelector((s) => s.auth.user);
@@ -32,7 +38,18 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const db = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
-  const [tab, setTab] = useState("overview");
+  // The Go backend stores role = "admin". Map that onto the editable role list,
+  // falling back to Super Admin so a legacy account never gets locked out.
+  const rawRole = String(account?.Role || account?.role || "admin").toLowerCase();
+  const roleName = useMemo(() => {
+    const match = db.roles.find((r) => r.name.toLowerCase() === rawRole);
+    if (match) return match.name;
+    if (["admin", "administrator", "owner", "superadmin", "super admin"].includes(rawRole)) return "Super Admin";
+    return db.roles[0]?.name || "Super Admin";
+  }, [db.roles, rawRole]);
+  const allowed = useMemo(() => visibleModules(db.roles, roleName), [db.roles, roleName]);
+  const canSee = (id) => allowed.includes(id);
+  const [tab, setTabRaw] = useState(null);
   const [toast, setToast] = useState("");
   const [notifOpen, setNotifOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -64,7 +81,20 @@ export default function AdminDashboard() {
     setTab("customers"); notify(`Showing customers matching “${term}”`);
   };
 
-  const go = (id) => { setTab(id); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const go = (id) => {
+    if (!canSee(id)) { notify(`Your role (${roleName}) cannot open ${id}`); return; }
+    setTabRaw(id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Resolve which panel is actually shown: requested tab → role landing → first allowed
+  const activeTab = useMemo(() => {
+    const landing = landingFor(db.roles, roleName);
+    if (tab && allowed.includes(tab)) return tab;
+    if (landing && allowed.includes(landing)) return landing;
+    return allowed[0] || "overview";
+  }, [tab, allowed, db.roles, roleName]);
+  const setTab = setTabRaw;
 
   const notifications = [
     { icon: Store, tone: "amber", t: `${pendingPartners} partner applications pending`, s: "Verify documents to go live", to: "partners" },
@@ -91,7 +121,10 @@ export default function AdminDashboard() {
     payments: <PaymentsPanel db={db} notify={notify} />,
     reviews: <ReviewsPanel db={db} notify={notify} />,
     settings: <SettingsPanel db={db} notify={notify} />,
-  }[tab];
+    cms: <CmsPanel db={db} notify={notify} />,
+    roles: <RolesPanel db={db} notify={notify} currentRole={roleName} />,
+    staff: <StaffPanel db={db} notify={notify} />,
+  }[activeTab];
 
   return (
     <div className="min-h-screen bg-[#EEF6FF] overflow-x-hidden pb-32">
@@ -111,11 +144,11 @@ export default function AdminDashboard() {
           </button>
 
           <nav className="hidden lg:flex items-center gap-1 bg-white/70 rounded-full p-1 border border-slate-100">
-            {NAV.slice(0, 5).map(({ id, label }) => (
+            {NAV.slice(0, 5).filter(({ id }) => canSee(id)).map(({ id, label }) => (
               <button
                 key={id}
                 onClick={() => go(id)}
-                className={`relative px-3.5 py-2 rounded-full text-[13px] font-bold transition ${tab === id ? "bg-slate-900 text-white shadow" : "text-slate-600 hover:text-slate-900"}`}
+                className={`relative px-3.5 py-2 rounded-full text-[13px] font-bold transition ${activeTab === id ? "bg-slate-900 text-white shadow" : "text-slate-600 hover:text-slate-900"}`}
               >
                 {label}
                 {badgeFor[id] ? <span className="ml-1.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-black align-middle">{badgeFor[id]}</span> : null}
@@ -194,7 +227,7 @@ export default function AdminDashboard() {
                       <Pill tone="blue"><CircleCheck className="w-3 h-3" /> 2FA on</Pill>
                     </div>
                     <div className="border-t border-slate-100 pt-1">
-                      {NAV.slice(5).map(({ id, label, icon: Icon }) => (
+                      {NAV.slice(5).filter(({ id }) => canSee(id)).map(({ id, label, icon: Icon }) => (
                         <button key={id} onClick={() => { go(id); setAdminOpen(false); }} className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50">
                           <Icon className="w-4 h-4" /> {label}
                         </button>
@@ -212,7 +245,7 @@ export default function AdminDashboard() {
 
         <div className="flex justify-center mt-2">
           <span className="inline-flex items-center gap-1.5 bg-slate-900 text-white text-[10px] font-bold px-3 py-1 rounded-full tracking-wide">
-            <ShieldCheck className="w-3 h-3 text-emerald-400" /> ADMIN MODE · CHANGES YOU MAKE APPLY INSTANTLY
+            <ShieldCheck className="w-3 h-3 text-emerald-400" /> {roleName.toUpperCase()} · CHANGES YOU MAKE APPLY INSTANTLY
           </span>
         </div>
       </header>
@@ -221,11 +254,11 @@ export default function AdminDashboard() {
         {/* Compact panel switcher for tablet / mobile */}
         <div className="lg:hidden mb-3 -mx-1 px-1 overflow-x-auto no-scrollbar">
           <div className="flex gap-1.5 w-max">
-            {NAV.map(({ id, label, icon: Icon }) => (
+            {NAV.filter(({ id }) => canSee(id)).map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 onClick={() => go(id)}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] font-black border whitespace-nowrap transition ${tab === id ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-500 border-slate-200"}`}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] font-black border whitespace-nowrap transition ${activeTab === id ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-500 border-slate-200"}`}
               >
                 <Icon className="w-3.5 h-3.5" /> {label}
                 {badgeFor[id] ? <span className="bg-red-500 text-white text-[9px] px-1 rounded-full">{badgeFor[id]}</span> : null}
@@ -236,7 +269,7 @@ export default function AdminDashboard() {
 
         <AnimatePresence mode="wait">
           <motion.div
-            key={tab}
+            key={activeTab}
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.3 }}
           >
@@ -252,9 +285,10 @@ export default function AdminDashboard() {
       {/* ============ BOTTOM FLOATING DOCK ============ */}
       <nav aria-label="Admin navigation" className="fixed bottom-4 sm:bottom-6 inset-x-0 z-50 flex justify-center px-3 pointer-events-none">
         <div className="pointer-events-auto glass-dark rounded-full shadow-[0_20px_50px_rgba(15,23,42,0.45)] border border-white/10 p-1.5 flex items-center gap-1">
-          {DOCK.map((id) => {
+          {DOCK.filter((id) => canSee(id)).map((id) => {
             const item = NAV.find((n) => n.id === id);
-            const active = tab === id;
+            if (!item) return null;
+            const active = activeTab === id;
             const Icon = item.icon;
             return (
               <button

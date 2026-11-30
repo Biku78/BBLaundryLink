@@ -9,10 +9,16 @@ import {
   PARTNERS, ORDERS, CUSTOMERS, COUPONS, SETTLEMENTS, REVIEWS, SERVICES,
   ACTIVITY, SETTINGS, ORDER_PIPELINE,
 } from "../data/adminData";
+import { DEFAULT_ROLES, DEFAULT_STAFF, PERMISSION_KEYS } from "../data/adminRbac";
+import { DEFAULT_HOME_CONTENT, deepMerge, setPath } from "../data/homeContent";
 
 const STORAGE_KEY = "bbll:admin:v1";
 
 const SEED = () => ({
+  roles: DEFAULT_ROLES,
+  staff: DEFAULT_STAFF,
+  home: DEFAULT_HOME_CONTENT,
+  homeDraft: null,
   partners: PARTNERS,
   orders: ORDERS,
   customers: CUSTOMERS,
@@ -39,6 +45,9 @@ function load() {
       ...seed,
       ...parsed,
       settings: { ...seed.settings, ...(parsed.settings || {}) },
+      roles: parsed.roles?.length ? parsed.roles : seed.roles,
+      staff: parsed.staff?.length ? parsed.staff : seed.staff,
+      home: parsed.home ? deepMerge(seed.home, parsed.home) : seed.home,
     };
   } catch {
     return SEED();
@@ -296,6 +305,140 @@ export const adminActions = {
     commit({ ...db, settings: { ...db.settings, ...patch } }, { who: "You", what: "updated platform settings", tone: "blue" });
   },
 
+
+  // ------------------------------------------------------- roles & permissions --
+  saveRole(input) {
+    const role = {
+      id: input.id || `role-${Date.now()}`,
+      name: String(input.name || "").trim() || "Untitled role",
+      description: input.description || "",
+      tone: input.tone || "blue",
+      landing: input.landing || "overview",
+      system: !!input.system,
+      permissions: { ...input.permissions },
+    };
+    const exists = db.roles.some((r) => r.id === role.id);
+    commit(
+      { ...db, roles: exists ? db.roles.map((r) => (r.id === role.id ? role : r)) : [...db.roles, role] },
+      { who: "You", what: `${exists ? "updated" : "created"} role ${role.name}`, tone: "violet" },
+    );
+    return role;
+  },
+
+  // Per-toggle write: used by the permission matrix so each click persists.
+  setPermission(roleId, key, value) {
+    const role = db.roles.find((r) => r.id === roleId);
+    if (!role) return;
+    commit(
+      {
+        ...db,
+        roles: db.roles.map((r) =>
+          r.id === roleId ? { ...r, permissions: { ...r.permissions, [key]: !!value } } : r,
+        ),
+      },
+      { who: "You", what: `${value ? "granted" : "revoked"} "${key}" for ${role.name}`, tone: value ? "emerald" : "amber" },
+    );
+  },
+
+  setModulePermissions(roleId, moduleId, value) {
+    const role = db.roles.find((r) => r.id === roleId);
+    if (!role) return;
+    const keys = PERMISSION_KEYS.filter((k) => k.startsWith(`${moduleId}.`));
+    const permissions = { ...role.permissions };
+    keys.forEach((k) => { permissions[k] = !!value; });
+    commit(
+      { ...db, roles: db.roles.map((r) => (r.id === roleId ? { ...r, permissions } : r)) },
+      { who: "You", what: `${value ? "enabled" : "disabled"} ${moduleId} for ${role.name}`, tone: value ? "emerald" : "amber" },
+    );
+  },
+
+  applyPreset(roleId, keys) {
+    const role = db.roles.find((r) => r.id === roleId);
+    if (!role) return;
+    const permissions = Object.fromEntries(PERMISSION_KEYS.map((k) => [k, keys.includes(k)]));
+    commit(
+      { ...db, roles: db.roles.map((r) => (r.id === roleId ? { ...r, permissions } : r)) },
+      { who: "You", what: `applied a permission preset to ${role.name}`, tone: "blue" },
+    );
+  },
+
+  deleteRole(roleId) {
+    const role = db.roles.find((r) => r.id === roleId);
+    if (!role || role.system) return;
+    commit(
+      {
+        ...db,
+        roles: db.roles.filter((r) => r.id !== roleId),
+        staff: db.staff.map((u) => (u.role === role.name ? { ...u, role: "Support Agent" } : u)),
+      },
+      { who: "You", what: `deleted role ${role.name} (members moved to Support Agent)`, tone: "red" },
+    );
+  },
+
+  // ------------------------------------------------------------- admin users --
+  inviteStaff(input) {
+    const user = {
+      id: `u-${Date.now()}`,
+      name: String(input.name || "").trim() || "New admin",
+      email: String(input.email || "").trim().toLowerCase(),
+      phone: input.phone || "",
+      role: input.role || db.roles[0]?.name || "Support Agent",
+      status: "invited",
+      lastActive: "never",
+      added: new Date().toISOString().slice(0, 10),
+      img: "/images/avatar-sample.webp",
+      note: input.note || "Invite pending",
+    };
+    commit({ ...db, staff: [user, ...db.staff] }, { who: "You", what: `invited ${user.email} as ${user.role}`, tone: "blue" });
+    return user;
+  },
+
+  updateStaff(id, patch) {
+    const user = db.staff.find((u) => u.id === id);
+    if (!user) return;
+    commit(
+      { ...db, staff: db.staff.map((u) => (u.id === id ? { ...u, ...patch } : u)) },
+      { who: "You", what: `updated ${user.name}${patch.role ? ` → ${patch.role}` : ""}`, tone: "blue" },
+    );
+  },
+
+  toggleStaffStatus(id) {
+    const user = db.staff.find((u) => u.id === id);
+    if (!user) return;
+    const disable = user.status !== "disabled";
+    commit(
+      { ...db, staff: db.staff.map((u) => (u.id === id ? { ...u, status: disable ? "disabled" : "active" } : u)) },
+      { who: "You", what: `${disable ? "disabled" : "re-activated"} ${user.name}`, tone: disable ? "red" : "emerald" },
+    );
+  },
+
+  removeStaff(id) {
+    const user = db.staff.find((u) => u.id === id);
+    if (!user) return;
+    commit({ ...db, staff: db.staff.filter((u) => u.id !== id) }, { who: "You", what: `removed admin ${user.name}`, tone: "red" });
+  },
+
+  // ------------------------------------------------------ home page content --
+  updateHomeContent(path, value) {
+    commit({ ...db, home: setPath(db.home, path, value) }, null);
+  },
+
+  // Bulk save (called once from the CMS "Publish" button)
+  saveHomeContent(nextHome) {
+    commit({ ...db, home: nextHome, homeDraft: null }, { who: "You", what: "published home page changes", tone: "blue" });
+  },
+
+  toggleHomeSection(sectionId) {
+    const sections = (db.home.sections || []).map((s) =>
+      s.id === sectionId ? { ...s, enabled: !s.enabled } : s,
+    );
+    commit({ ...db, home: { ...db.home, sections } }, null);
+  },
+
+  resetHomeContent() {
+    commit({ ...db, home: DEFAULT_HOME_CONTENT }, { who: "You", what: "reset home page content to defaults", tone: "amber" });
+  },
+
   resetDemoData() {
     db = SEED();
     persist();
@@ -315,4 +458,29 @@ export function toCsv(rows) {
   const headers = Object.keys(rows[0]);
   const escape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   return [headers.join(","), ...rows.map((r) => headers.map((h) => escape(r[h])).join(","))].join("\n");
+}
+
+// ------------------------------------------------------------- permissions --
+export function roleByName(roles, name) {
+  return roles.find((r) => r.name === name) || null;
+}
+
+export function can(roles, roleName, permission) {
+  const role = roleByName(roles, roleName);
+  if (!role) return false;
+  return !!role.permissions?.[permission];
+}
+
+export function landingFor(roles, roleName) {
+  return roleByName(roles, roleName)?.landing || "overview";
+}
+
+export function visibleModules(roles, roleName) {
+  const role = roleByName(roles, roleName);
+  if (!role) return [];
+  return Object.keys(role.permissions).filter((k) => k.endsWith(".view") && role.permissions[k]).map((k) => k.split(".")[0]);
+}
+
+export function homeContent() {
+  return getSnapshot().home;
 }
