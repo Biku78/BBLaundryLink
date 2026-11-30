@@ -1,4 +1,6 @@
 import { samplePartners } from "../data/samplePartners";
+import { useSyncExternalStore } from "react";
+import { subscribe, getSnapshot } from "../services/adminApi";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../features/auth/authSlice";
@@ -61,7 +63,32 @@ const INITIAL_BOOKINGS: Booking[] = [
   { id: "BB-2790", partner: "FreshWash Laundry", service: "Dry Cleaning • 2 pcs", qty: 2, price: 320, status: "Ready", date: "Yesterday", slot: "Delivered 7:30 PM", img: PARTNERS[0].img },
 ];
 
+// Home-page copy comes from the admin CMS (Settings → Home page CMS).
+// Falls back to data/homeContent.js defaults on first run.
+function useSiteContent() {
+  const db = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return db?.home;
+}
+
+const TONE_GRADIENT: Record<string, string> = {
+  blue: "from-blue-600 to-sky-500",
+  sky: "from-sky-500 to-cyan-400",
+  orange: "from-orange-500 to-amber-500",
+  violet: "from-violet-600 to-indigo-500",
+  emerald: "from-emerald-500 to-teal-500",
+  indigo: "from-indigo-500 to-blue-600",
+  amber: "from-amber-500 to-orange-500",
+  rose: "from-rose-500 to-pink-500",
+  dark: "from-slate-700 to-slate-900",
+};
+const TONE_BG: Record<string, string> = {
+  blue: "bg-blue-600", sky: "bg-sky-500", orange: "bg-orange-500",
+  emerald: "bg-emerald-500", violet: "bg-violet-600", indigo: "bg-indigo-600",
+  amber: "bg-amber-500", rose: "bg-rose-500", dark: "bg-slate-900",
+};
+
 export default function App() {
+  const content = useSiteContent();
   const account = useSelector((state: any) => state.auth.user);
   const user = account ? { name: account.Name || account.name, email: account.Email || account.email } : null;
   const dispatch = useDispatch();
@@ -231,7 +258,9 @@ export default function App() {
         </div>
         {/* New design badge */}
         <div className="flex justify-center mt-2">
-          <span className="inline-flex items-center gap-1.5 bg-slate-900 text-white text-[10px] font-bold px-3 py-1 rounded-full tracking-wide"><Sparkles className="w-3 h-3 text-amber-400" /> NEW OFFER COMMIING SOON</span>
+          {content?.announcement?.enabled && (
+            <span className={`inline-flex items-center gap-1.5 text-white text-[10px] font-bold px-3 py-1 rounded-full tracking-wide ${TONE_BG[content.announcement.tone] || "bg-slate-900"}`}><Sparkles className="w-3 h-3 text-amber-400" /> {content.announcement.text}</span>
+          )}
         </div>
       </header>
 
@@ -248,15 +277,15 @@ export default function App() {
                   <div className="absolute right-40 top-16 w-5 h-5 rounded-full bg-orange-200 animate-bubble hidden sm:block" style={{ animationDelay: ".6s" }} />
                   <div className="relative">
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-black px-2.5 py-1 rounded-full">👋 Welcome Back</span>
-                      <span className="inline-flex items-center gap-1 bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-black px-2.5 py-1 rounded-full"><BadgeCheck className="w-3.5 h-3.5" /> Verified User</span>
+                      <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-black px-2.5 py-1 rounded-full">{content?.hero?.badge1}</span>
+                      <span className="inline-flex items-center gap-1 bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-black px-2.5 py-1 rounded-full"><BadgeCheck className="w-3.5 h-3.5" /> {content?.hero?.badge2}</span>
                     </div>
                     <h1 className="font-display font-black text-[34px] sm:text-[52px] leading-[0.95] tracking-tight text-slate-900">
-                      {user?.name || "Guest"} <span className="text-gradient-blue">✦</span><br />
-                      <span className="text-gradient-blue">Your Clothes...</span><br />
-                      <span className="text-gradient-orange">Our Priority!</span>
+                      <span className="text-gradient-blue">{(content?.hero?.line1 || "{name} ✦").replace("{name}", user?.name || "Guest")}</span><br />
+                      <span className="text-gradient-blue">{content?.hero?.line2}</span><br />
+                      <span className="text-gradient-orange">{content?.hero?.line3}</span>
                     </h1>
-                    <p className="mt-3 text-slate-600 font-medium text-sm sm:text-base max-w-md">Find the best laundry near you in <b className="text-slate-900">{location}</b>. Clean • Fresh • On Time — pickup from your doorstep in 30 minutes.</p>
+                    <p className="mt-3 text-slate-600 font-medium text-sm sm:text-base max-w-md">{(content?.hero?.subtitle || "").replace("{city}", location)}</p>
 
                     {/* Big Search Pill */}
                     <div className="mt-5 bg-slate-50 border border-slate-200 rounded-[24px] sm:rounded-full p-2 flex flex-col sm:flex-row gap-2 shadow-inner">
@@ -270,9 +299,9 @@ export default function App() {
                       <div className="hidden sm:block w-px bg-slate-200" />
                       <div className="flex items-center gap-2 flex-[1.4] px-3 bg-white sm:bg-transparent rounded-full border sm:border-0 border-slate-200 py-2 sm:py-0">
                         <Search className="w-5 h-5 text-slate-400 shrink-0" />
-                        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search laundry services..." className="w-full bg-transparent outline-none text-sm font-semibold placeholder:text-slate-400" />
+                        <input value={search} onChange={e => setSearch(e.target.value)} placeholder={content?.hero?.searchPlaceholder} className="w-full bg-transparent outline-none text-sm font-semibold placeholder:text-slate-400" />
                       </div>
-                      <button onClick={() => goToSection("partners")} className="bg-gradient-to-r from-blue-600 to-sky-500 text-white font-black text-sm px-6 py-3 rounded-full flex items-center justify-center gap-2 shadow-lg shadow-blue-500/30 hover:scale-[1.02] transition"><Search className="w-4 h-4" /> Search</button>
+                      <button onClick={() => goToSection("partners")} className="bg-gradient-to-r from-blue-600 to-sky-500 text-white font-black text-sm px-6 py-3 rounded-full flex items-center justify-center gap-2 shadow-lg shadow-blue-500/30 hover:scale-[1.02] transition"><Search className="w-4 h-4" /> {content?.hero?.searchCta}</button>
                     </div>
 
                     {/* Stats */}
@@ -281,22 +310,22 @@ export default function App() {
                         <div className="flex -space-x-2">
                           {["/images/avatar-sample.webp", "/images/avatar-sample.webp", "/images/avatar-sample.webp"].map((s, i) => (<img key={i} src={s} className="w-8 h-8 rounded-full border-2 border-white object-cover" alt="" />))}
                         </div>
-                        <div className="leading-tight"><p className="text-xs font-black">12k+ Happy Users</p><p className="text-[11px] text-slate-500 font-semibold flex items-center gap-1"><Star className="w-3 h-3 fill-amber-400 text-amber-400" /> 4.8 Rating</p></div>
+                        <div className="leading-tight"><p className="text-xs font-black">{content?.stats?.users?.value} {content?.stats?.users?.label}</p><p className="text-[11px] text-slate-500 font-semibold flex items-center gap-1"><Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {content?.stats?.users?.rating} {content?.stats?.users?.ratingLabel}</p></div>
                       </div>
                       <div className="h-8 w-px bg-slate-200 hidden sm:block" />
-                      <div className="leading-tight"><p className="text-sm font-black">120+ Partners</p><p className="text-[11px] text-slate-500 font-semibold">Near {location}</p></div>
+                      <div className="leading-tight"><p className="text-sm font-black">{content?.stats?.partners?.value} {content?.stats?.partners?.label}</p><p className="text-[11px] text-slate-500 font-semibold">{(content?.stats?.partners?.note || "").replace("{city}", location)}</p></div>
                       <div className="h-8 w-px bg-slate-200 hidden sm:block" />
-                      <div className="leading-tight"><p className="text-sm font-black flex items-center gap-1"><Timer className="w-4 h-4 text-blue-600" /> 30 Min Pickup</p><p className="text-[11px] text-slate-500 font-semibold">Express Delivery</p></div>
+                      <div className="leading-tight"><p className="text-sm font-black flex items-center gap-1"><Timer className="w-4 h-4 text-blue-600" /> {content?.stats?.pickup?.value}</p><p className="text-[11px] text-slate-500 font-semibold">{content?.stats?.pickup?.label}</p></div>
                     </div>
                   </div>
                 </div>
 
                 {/* Right hero bento image */}
                 <div className="lg:col-span-5 relative rounded-[32px] overflow-hidden min-h-[340px] shadow-[0_20px_60px_rgba(15,23,42,0.18)] group">
-                  <img src="/images/landing-fresh.webp" alt="Fresh laundry" className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-700" />
+                  <img src={content?.hero?.image} alt="Fresh laundry" className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-700" />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-slate-900/10 to-transparent" />
                   <div className="absolute top-4 left-4 right-4 flex justify-between items-start">
-                    <span className="glass rounded-full px-3 py-1.5 text-[11px] font-black text-slate-800 flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-orange-500" /> Freshness in Every Wash</span>
+                    <span className="glass rounded-full px-3 py-1.5 text-[11px] font-black text-slate-800 flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-orange-500" /> {content?.hero?.imageBadge}</span>
                     <span className="bg-white rounded-full px-2.5 py-1 text-[11px] font-black flex items-center gap-1 shadow"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> 4.8</span>
                   </div>
                   <div className="absolute bottom-4 left-4 right-4 flex gap-3">
@@ -308,7 +337,7 @@ export default function App() {
                     </div>
                     <button onClick={() => setTab("track")} className="bg-orange-500 hover:bg-orange-600 text-white rounded-2xl px-4 font-black text-sm flex flex-col items-center justify-center gap-1 shadow-lg shadow-orange-500/40 transition"><Truck className="w-5 h-5" /> Track</button>
                   </div>
-                  <div className="absolute top-[38%] right-4 glass rounded-2xl px-3 py-2 animate-floaty hidden sm:flex items-center gap-2"><Gift className="w-4 h-4 text-orange-500" /><div className="leading-none"><p className="text-[11px] font-black">10% OFF</p><p className="text-[10px] font-bold text-slate-500">WELCOME10</p></div></div>
+                  <div className="absolute top-[38%] right-4 glass rounded-2xl px-3 py-2 animate-floaty hidden sm:flex items-center gap-2"><Gift className="w-4 h-4 text-orange-500" /><div className="leading-none"><p className="text-[11px] font-black">{content?.hero?.floatingOfferTitle}</p><p className="text-[10px] font-bold text-slate-500">{content?.hero?.floatingOfferCode}</p></div></div>
                 </div>
               </section>
 
@@ -445,25 +474,28 @@ export default function App() {
 
               {/* How it works */}
               <section id="how-it-works" className="mt-6 bg-white rounded-[32px] border border-white shadow-sm p-5 sm:p-7 scroll-mt-36">
-                <h2 className="font-display font-black text-xl text-center">How it works <span className="text-gradient-orange">— 3 Simple Steps</span></h2>
+                <h2 className="font-display font-black text-xl text-center">{content?.howItWorks?.title} <span className="text-gradient-orange">{content?.howItWorks?.highlight}</span></h2>
                 <div className="grid sm:grid-cols-3 gap-4 mt-6">
-                  {[{ n: "01", t: "Book in 30 Seconds", d: "Choose your laundry partner & service. Pay online or via wallet.", i: CalendarClock, c: "bg-blue-600" }, { n: "02", t: "We Pickup at Doorstep", d: "Our delivery partner picks up your clothes from home. Free pickup!", i: Bike, c: "bg-orange-500" }, { n: "03", t: "Fresh Delivery in 24 hrs", d: "Clean, pressed & packed fresh. Delivered to your door, on time.", i: Package, c: "bg-emerald-500" }].map((s, i) => (
-                    <div key={i} className="relative text-center p-5 rounded-[24px] bg-slate-50 border border-slate-100">
-                      <span className="absolute top-3 right-4 font-display font-black text-2xl text-slate-200">{s.n}</span>
-                      <div className={`w-14 h-14 mx-auto rounded-2xl ${s.c} text-white flex items-center justify-center shadow-lg`}><s.i className="w-7 h-7" /></div>
-                      <p className="font-black mt-3">{s.t}</p><p className="text-xs text-slate-500 font-semibold mt-1 leading-relaxed">{s.d}</p>
-                    </div>
-                  ))}
+                  {(content?.howItWorks?.steps || []).map((s2, i) => {
+                    const Icon = [CalendarClock, Bike, Package][i % 3];
+                    return (
+                      <div key={i} className="relative text-center p-5 rounded-[24px] bg-slate-50 border border-slate-100">
+                        <span className="absolute top-3 right-4 font-display font-black text-2xl text-slate-200">{s2.n}</span>
+                        <div className={`w-14 h-14 mx-auto rounded-2xl ${TONE_BG[s2.tone] || "bg-blue-600"} text-white flex items-center justify-center shadow-lg`}><Icon className="w-7 h-7" /></div>
+                        <p className="font-black mt-3">{s2.title}</p><p className="text-xs text-slate-500 font-semibold mt-1 leading-relaxed">{s2.text}</p>
+                      </div>
+                    );
+                  })}
                 </div>
               </section>
 
               {/* Offers */}
               <section id="offers" className="mt-6 scroll-mt-36">
-                <h2 className="font-display font-black text-xl mb-3 flex items-center gap-2 px-1"><BadgePercent className="w-6 h-6 text-orange-500" /> Offers & Deals for You</h2>
+                <h2 className="font-display font-black text-xl mb-3 flex items-center gap-2 px-1"><BadgePercent className="w-6 h-6 text-orange-500" /> {content?.offers?.title}</h2>
                 <div className="grid sm:grid-cols-3 gap-4">
-                  {[{ code: "WELCOME10", t: "10% OFF First Order", d: "Up to ₹150 off • Min ₹299", g: "from-orange-500 to-amber-500" }, { code: "FREEPICKUP", t: "Free Pickup & Delivery", d: "On all orders above ₹199", g: "from-blue-600 to-sky-500" }, { code: "WASH3GET1", t: "Buy 3kg Get 1kg Free", d: "Every Monday • Bhubaneswar", g: "from-violet-600 to-indigo-500" }].map((o, i) => (
-                    <div key={i} className={`rounded-[24px] bg-gradient-to-br ${o.g} text-white p-5 relative overflow-hidden`}>
-                      <p className="font-display font-black text-lg leading-tight">{o.t}</p><p className="text-xs font-semibold text-white/80 mt-1">{o.d}</p>
+                  {(content?.offers?.items || []).map((o, i) => (
+                    <div key={i} className={`rounded-[24px] bg-gradient-to-br ${TONE_GRADIENT[o.tone] || TONE_GRADIENT.orange} text-white p-5 relative overflow-hidden`}>
+                      <p className="font-display font-black text-lg leading-tight">{o.title}</p><p className="text-xs font-semibold text-white/80 mt-1">{o.text}</p>
                       <button onClick={() => copyCode(o.code)} className="mt-4 bg-white text-slate-900 text-xs font-black px-3 py-2 rounded-full flex items-center gap-1.5">{o.code} {copied === o.code ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}</button>
                     </div>
                   ))}
@@ -472,11 +504,15 @@ export default function App() {
 
               {/* Trust strip */}
               <section className="mt-6 bg-white rounded-[28px] border border-white shadow-sm px-5 py-5 grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {[{ i: ShieldCheck, t: "100% Secure", s: "& Trusted", c: "text-blue-600 bg-blue-50" }, { i: BadgeCheck, t: "Trusted", s: "Partners", c: "text-indigo-600 bg-indigo-50" }, { i: Headphones, t: "24/7", s: "Support", c: "text-orange-600 bg-orange-50" }, { i: Heart, t: "Fresh Clothes,", s: "Happier You", c: "text-rose-600 bg-rose-50" }].map((x, i) => (
-                  <div key={i} className="flex items-center gap-3 justify-center"><span className={`w-11 h-11 rounded-2xl ${x.c} flex items-center justify-center`}><x.i className="w-6 h-6" /></span><div className="leading-tight"><p className="font-black text-sm">{x.t}</p><p className="text-xs text-slate-500 font-bold">{x.s}</p></div></div>
-                ))}
+                {(content?.trustStrip || []).map((x, i) => {
+                  const Icon = [ShieldCheck, BadgeCheck, Headphones, Heart][i % 4];
+                  const chip = { blue: "text-blue-600 bg-blue-50", indigo: "text-indigo-600 bg-indigo-50", orange: "text-orange-600 bg-orange-50", rose: "text-rose-600 bg-rose-50" }[x.tone] || "text-blue-600 bg-blue-50";
+                  return (
+                    <div key={i} className="flex items-center gap-3 justify-center"><span className={`w-11 h-11 rounded-2xl ${chip} flex items-center justify-center`}><Icon className="w-6 h-6" /></span><div className="leading-tight"><p className="font-black text-sm">{x.title}</p><p className="text-xs text-slate-500 font-bold">{x.text}</p></div></div>
+                  );
+                })}
               </section>
-              <p className="text-center mt-6 text-xs font-bold text-slate-400">BB LaundryLink — Your Laundry, Our Care ❤️ • Made for Smart City Bhubaneswar</p>
+              <p className="text-center mt-6 text-xs font-bold text-slate-400">{content?.footer?.text} • {content?.footer?.sub}</p>
             </motion.div>
           )}
 
