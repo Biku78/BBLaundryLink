@@ -10,6 +10,7 @@ import {
   ACTIVITY, SETTINGS, ORDER_PIPELINE,
 } from "../data/adminData";
 import { DEFAULT_ROLES, DEFAULT_STAFF, PERMISSION_KEYS } from "../data/adminRbac";
+import { DEFAULT_DESIGN, deepMerge as mergeDesign } from "../data/pageDesign";
 import { DEFAULT_HOME_CONTENT, deepMerge, setPath } from "../data/homeContent";
 
 const STORAGE_KEY = "bbll:admin:v1";
@@ -18,6 +19,7 @@ const SEED = () => ({
   roles: DEFAULT_ROLES,
   staff: DEFAULT_STAFF,
   home: DEFAULT_HOME_CONTENT,
+  design: DEFAULT_DESIGN,
   homeDraft: null,
   partners: PARTNERS,
   orders: ORDERS,
@@ -48,6 +50,7 @@ function load() {
       roles: parsed.roles?.length ? parsed.roles : seed.roles,
       staff: parsed.staff?.length ? parsed.staff : seed.staff,
       home: parsed.home ? deepMerge(seed.home, parsed.home) : seed.home,
+      design: parsed.design ? mergeDesign(seed.design, parsed.design) : seed.design,
     };
   } catch {
     return SEED();
@@ -437,6 +440,22 @@ export const adminActions = {
 
   resetHomeContent() {
     commit({ ...db, home: DEFAULT_HOME_CONTENT }, { who: "You", what: "reset home page content to defaults", tone: "amber" });
+  },
+
+  // ---------------------------------------------------- page builder (CMS) --
+  saveDesign(nextDesign) {
+    commit(
+      { ...db, design: { ...nextDesign, publishedAt: new Date().toISOString() } },
+      { who: "You", what: "published a new home page layout", tone: "blue" },
+    );
+  },
+
+  resetDesign() {
+    commit({ ...db, design: DEFAULT_DESIGN }, { who: "You", what: "reset the home page builder", tone: "amber" });
+  },
+
+  getDesign() {
+    return getSnapshot().design;
   },
 
   resetDemoData() {
