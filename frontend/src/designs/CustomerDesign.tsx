@@ -2,6 +2,8 @@ import { samplePartners } from "../data/samplePartners";
 import { useSyncExternalStore } from "react";
 import { subscribe, getSnapshot } from "../services/adminApi";
 import { PageRenderer } from "./BlockRenderer";
+import TopBar from "./TopBar";
+import { navFromBlocks, anchorId } from "../data/pageDesign";
 import { themeVars } from "../data/pageDesign";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -124,6 +126,12 @@ export default function App() {
   const [trackStep, setTrackStep] = useState(1);
   const [activeNav, setActiveNav] = useState("home");
   const navLock = useRef(false);
+  // Nav entries are built from the published blocks, so the bar always matches
+  // whatever sections actually exist on the page.
+  const navItems = useMemo(() => {
+    const items = navFromBlocks(design?.blocks || [], design?.nav);
+    return items.length ? items : [{ id: "partners", label: "Partners" }];
+  }, [design]);
 
   const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(""), 3200); };
   const toggleFav = (id: number) => setFavs(f => f.includes(id) ? f.filter(x => x !== id) : [...f, id]);
@@ -166,9 +174,10 @@ export default function App() {
       } else {
         const el = document.getElementById(id);
         if (el) {
-          el.scrollIntoView({ behavior: "smooth" });
-        } else if (tries++ < 30) {
-          setTimeout(attempt, 50); // home tab not mounted yet, retry
+          const top = el.getBoundingClientRect().top + window.scrollY - 116;
+          window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        } else if (tries++ < 40) {
+          setTimeout(attempt, 50); // home tab / block not mounted yet, retry
           return;
         }
       }
@@ -177,26 +186,28 @@ export default function App() {
     attempt();
   };
 
-  // Scroll spy: highlight the section currently in view
+  // Scroll spy: highlight whichever section is currently in view.
+  // Uses the block anchors rendered by PageRenderer (plus the page top).
   useEffect(() => {
     if (tab !== "home") return;
-    const ids = ["partners", "how-it-works", "offers"]; // same order as on the page
-    const onScroll = () => {
+    const measure = () => {
       if (navLock.current) return;
-      const atBottom =
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
+      const ids = ["home", ...navItems.map((n) => n.id)];
       let current = "home";
       for (const id of ids) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= 200) current = id;
+        const el = id === "home" ? null : document.getElementById(id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= 180) current = id;
       }
-      if (atBottom && document.getElementById("offers")) current = "offers";
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max > 0 && window.scrollY >= max - 8 && navItems.length) current = navItems[navItems.length - 1].id;
       setActiveNav(current);
     };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [tab]);
+    measure();
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => { window.removeEventListener("scroll", measure); window.removeEventListener("resize", measure); };
+  }, [tab, navItems]);
 
   return (
     <div className="min-h-screen bg-[#EEF6FF] overflow-x-hidden pb-32">
@@ -208,72 +219,27 @@ export default function App() {
         <div className="absolute bottom-0 right-1/3 w-[380px] h-[380px] rounded-full bg-blue-200/40 blur-3xl" />
       </div>
 
-      {/* ============ FLOATING PILL NAVBAR ============ */}
-      <header className="fixed top-3 sm:top-4 inset-x-3 sm:inset-x-4 z-50 max-w-7xl mx-auto">
-        <div className="glass rounded-full shadow-[0_10px_40px_rgba(37,99,235,0.15)] border border-white/70 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
-          {/* Logo */}
-          <button onClick={() => goToSection("home")} className="flex items-center gap-2.5 shrink-0"><img src="/images/logo.webp" alt="BB LaundryLink" className="preserved-brand" /></button>
-
-          {/* Center links - desktop */}
-          <nav className="hidden lg:flex items-center gap-1 bg-white/70 rounded-full p-1 border border-slate-100">
-            {NAV_ITEMS.map(({ label, id }) => {
-              const isActive = tab === "home" && activeNav === id;
-              return (
-                <button
-                  key={id}
-                  onClick={() => goToSection(id)}
-                  className={`px-4 py-2 rounded-full text-[13px] font-bold transition ${isActive ? "bg-slate-900 text-white shadow" : "text-slate-600 hover:text-slate-900"}`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Right actions */}
-          <div className="flex items-center gap-2">
-            <div className="relative hidden md:block">
-              <button onClick={() => setLocOpen(!locOpen)} className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-full pl-3 pr-2 py-2 text-xs font-bold text-slate-700 hover:border-blue-300 transition">
-                <MapPin className="w-3.5 h-3.5 text-blue-600" /> {location} <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-              <AnimatePresence>{locOpen && (
-                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute right-0 top-12 w-48 bg-white rounded-2xl shadow-2xl border border-slate-100 p-2 z-50">
-                  {["Bhubaneswar", "Cuttack", "Puri", "Rourkela"].map(c => (
-                    <button key={c} onClick={() => { setLocation(c); setLocOpen(false); showToast(`Location changed to ${c}`); }} className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-50 flex justify-between items-center">{c} {location === c && <Check className="w-4 h-4 text-blue-600" />}</button>
-                  ))}
-                </motion.div>)}
-              </AnimatePresence>
-            </div>
-
-            <div className="relative">
-              <button onClick={() => setNotifOpen(!notifOpen)} className="relative w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center hover:border-blue-300 transition">
-                <Bell className="w-5 h-5 text-slate-700" />
-                <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-red-500 text-white text-[9px] font-black rounded-full flex items-center justify-center">2</span>
-              </button>
-              <AnimatePresence>{notifOpen && (
-                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute right-0 top-12 w-80 bg-white rounded-3xl shadow-2xl border border-slate-100 p-4 z-50">
-                  <p className="font-display font-bold text-sm mb-3">Notifications</p>
-                  {[{ t: "Your order is In Process", s: "SmartWash • BB-2841 • Arriving by 6 PM", i: Truck, c: "bg-blue-100 text-blue-600" }, { t: "10% OFF applied!", s: "WELCOME10 is active on your wallet", i: Gift, c: "bg-orange-100 text-orange-600" }].map((n, i) => (
-                    <div key={i} className="flex gap-3 p-3 rounded-2xl hover:bg-slate-50"><div className={`w-10 h-10 rounded-xl ${n.c} flex items-center justify-center shrink-0`}><n.i className="w-5 h-5" /></div><div><p className="text-sm font-bold">{n.t}</p><p className="text-xs text-slate-500">{n.s}</p></div></div>
-                  ))}
-                </motion.div>)}
-              </AnimatePresence>
-            </div>
-
-            <button onClick={() => setTab("profile")} className="flex items-center gap-2 bg-slate-900 text-white rounded-full pl-1 pr-3 py-1 hover:bg-slate-800 transition">
-              <img src="/images/avatar-sample.webp" alt="Ritika" className="w-8 h-8 rounded-full object-cover border-2 border-white/30" />
-              <span className="text-xs font-bold hidden sm:block">{user?.name?.split(" ")[0] || "Guest"}</span>
-            </button>
-            <button onClick={() => goToSection("partners")} className="hidden sm:flex bg-gradient-to-r from-blue-600 to-sky-500 text-white text-xs font-black px-4 py-2.5 rounded-full shadow-lg shadow-blue-500/30 items-center gap-1.5 hover:scale-[1.03] transition">Book Now <ArrowRight className="w-3.5 h-3.5" /></button>
-          </div>
-        </div>
-        {/* New design badge */}
-        <div className="flex justify-center mt-2">
-          {content?.announcement?.enabled && (
-            <span className={`inline-flex items-center gap-1.5 text-white text-[10px] font-bold px-3 py-1 rounded-full tracking-wide ${TONE_BG[content.announcement.tone] || "bg-slate-900"}`}><Sparkles className="w-3 h-3 text-amber-400" /> {content.announcement.text}</span>
-          )}
-        </div>
-      </header>
+      {/* ============ FLOATING PILL NAVBAR (shared TopBar) ============ */}
+      <TopBar
+        nav={navItems}
+        activeId={tab === "home" ? activeNav : "home"}
+        onNavigate={(id) => goToSection(id)}
+        location={location}
+        onLocationChange={(c) => { setLocation(c); showToast(`Location changed to ${c}`); }}
+        search={search}
+        onSearchChange={setSearch}
+        userName={user?.name?.split(" ")[0] || "Guest"}
+        ctaLabel={design?.nav?.ctaLabel || "Book Now"}
+        showBell={design?.nav?.showBell !== false}
+        showLocation={design?.nav?.showLocation !== false}
+        notificationCount={2}
+        notifications={[
+          { title: "Your order is In Process", sub: "SmartWash • BB-2841 • Arriving by 6 PM", icon: Truck },
+          { title: "10% OFF applied!", sub: "WELCOME10 is active on your wallet", icon: Gift },
+        ]}
+        announcement={content?.announcement ? { ...content.announcement } : null}
+        onAnnouncementAction={(target) => goToSection(target)}
+      />
 
       <main id="main-content" tabIndex={-1} className="relative z-10 max-w-7xl mx-auto px-3 sm:px-4 pt-[118px] sm:pt-[128px]">
         <AnimatePresence mode="wait">

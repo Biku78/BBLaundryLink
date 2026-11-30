@@ -297,6 +297,45 @@ export const BLOCK_GROUPS = [
   { id: "Layout", label: "Layout", types: ["divider"] },
 ];
 
+// Legacy anchors so existing nav links keep working, plus stable ids for the rest.
+export const BLOCK_ANCHORS = {
+  partners: "partners",
+  howItWorks: "how-it-works",
+  offers: "offers",
+  heroBento: "home",
+  heroCenter: "home",
+};
+
+export function anchorId(block) {
+  return BLOCK_ANCHORS[block.type] || `block-${block.id}`;
+}
+
+/** Nav entries derived from the published blocks — nothing hard-coded. */
+export function navFromBlocks(blocks = [], override) {
+  const enabled = blocks.filter((b) => b.enabled !== false);
+  if (override?.items?.length) {
+    const byTarget = new Map();
+    enabled.forEach((b) => byTarget.set(anchorId(b), b));
+    return override.items
+      .map((item) => {
+        const key = item.to === "how-it-works" ? "how-it-works" : item.to;
+        const block = byTarget.get(key);
+        if (item.to !== "home" && !block) return null;
+        return { id: key, label: item.label, blockId: block?.id || null };
+      })
+      .filter(Boolean);
+  }
+  const seen = new Set();
+  const out = [];
+  enabled.forEach((b) => {
+    const id = anchorId(b);
+    if (id === "home" || seen.has(id)) return;
+    seen.add(id);
+    out.push({ id, label: b.label || BLOCK_TYPES[b.type]?.label || b.type, blockId: b.id });
+  });
+  return out;
+}
+
 let seq = 0;
 export function newBlock(type) {
   const def = BLOCK_TYPES[type];

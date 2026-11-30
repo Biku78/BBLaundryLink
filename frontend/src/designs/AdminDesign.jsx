@@ -9,7 +9,8 @@ import { logout } from "../features/auth/authSlice";
 import { api } from "../services/api";
 import { Pill, StatusPill, Btn, Sheet, Toast } from "./AdminUI";
 import { CHIP } from "./adminTones";
-import { OverviewPanel, OrdersPanel, PartnersPanel, CustomersPanel, ServicesPanel, OffersPanel, PaymentsPanel, ReviewsPanel, SettingsPanel } from "./AdminPanels";
+import { OverviewPanel, OrdersPanel, PartnersPanel, CustomersPanel, ServicesPanel, OffersPanel, PaymentsPanel, ReviewsPanel } from "./AdminPanels";
+import { SettingsPanel } from "./AdminSettings";
 import { RolesPanel, StaffPanel } from "./AdminRbac";
 import { BuilderPanel } from "./AdminBuilder";
 import { visibleModules, landingFor } from "../services/adminApi";
@@ -120,7 +121,7 @@ export default function AdminDashboard() {
     offers: <OffersPanel db={db} notify={notify} />,
     payments: <PaymentsPanel db={db} notify={notify} />,
     reviews: <ReviewsPanel db={db} notify={notify} />,
-    settings: <SettingsPanel db={db} notify={notify} />,
+    settings: <SettingsPanel db={db} notify={notify} currentRole={roleName} go={go} />,
     cms: <BuilderPanel db={db} notify={notify} partners={db.partners || []} />,
     roles: <RolesPanel db={db} notify={notify} currentRole={roleName} />,
     staff: <StaffPanel db={db} notify={notify} />,
