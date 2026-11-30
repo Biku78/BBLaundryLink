@@ -11,7 +11,7 @@ import { Pill, StatusPill, Btn, Sheet, Toast } from "./AdminUI";
 import { CHIP } from "./adminTones";
 import { OverviewPanel, OrdersPanel, PartnersPanel, CustomersPanel, ServicesPanel, OffersPanel, PaymentsPanel, ReviewsPanel, SettingsPanel } from "./AdminPanels";
 import { RolesPanel, StaffPanel } from "./AdminRbac";
-import { CmsPanel } from "./AdminCms";
+import { BuilderPanel } from "./AdminBuilder";
 import { visibleModules, landingFor } from "../services/adminApi";
 import "./admin.css";
 
@@ -24,7 +24,7 @@ const NAV = [
   { id: "offers", label: "Offers", icon: BadgePercent },
   { id: "payments", label: "Payments", icon: Wallet },
   { id: "reviews", label: "Reviews", icon: Star },
-  { id: "cms", label: "Home CMS", icon: LayoutTemplate },
+  { id: "cms", label: "Page builder", icon: LayoutTemplate },
   { id: "roles", label: "Roles", icon: ShieldCheck },
   { id: "staff", label: "Admin users", icon: Users2 },
   { id: "settings", label: "Settings", icon: Settings },
@@ -121,7 +121,7 @@ export default function AdminDashboard() {
     payments: <PaymentsPanel db={db} notify={notify} />,
     reviews: <ReviewsPanel db={db} notify={notify} />,
     settings: <SettingsPanel db={db} notify={notify} />,
-    cms: <CmsPanel db={db} notify={notify} />,
+    cms: <BuilderPanel db={db} notify={notify} partners={db.partners || []} />,
     roles: <RolesPanel db={db} notify={notify} currentRole={roleName} />,
     staff: <StaffPanel db={db} notify={notify} />,
   }[activeTab];

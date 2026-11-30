@@ -1,6 +1,8 @@
 import { samplePartners } from "../data/samplePartners";
 import { useSyncExternalStore } from "react";
 import { subscribe, getSnapshot } from "../services/adminApi";
+import { PageRenderer } from "./BlockRenderer";
+import { themeVars } from "../data/pageDesign";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../features/auth/authSlice";
@@ -70,6 +72,12 @@ function useSiteContent() {
   return db?.home;
 }
 
+// Published page design (blocks + theme) from the admin builder.
+function useSiteDesign() {
+  const db = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return db?.design;
+}
+
 const TONE_GRADIENT: Record<string, string> = {
   blue: "from-blue-600 to-sky-500",
   sky: "from-sky-500 to-cyan-400",
@@ -89,6 +97,9 @@ const TONE_BG: Record<string, string> = {
 
 export default function App() {
   const content = useSiteContent();
+  const design = useSiteDesign();
+  const pageVars = { city: location, name: user?.name || "Guest" };
+  const hasBlocks = (design?.blocks || []).some((b) => b.enabled !== false);
   const account = useSelector((state: any) => state.auth.user);
   const user = account ? { name: account.Name || account.name, email: account.Email || account.email } : null;
   const dispatch = useDispatch();
@@ -269,250 +280,20 @@ export default function App() {
           {tab === "home" && (
             <motion.div key="home" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: .35 }}>
               {/* ============ HERO BENTO ============ */}
-              <section className="grid lg:grid-cols-12 gap-4">
-                {/* Left hero card */}
-                <div className="lg:col-span-7 relative overflow-hidden rounded-[32px] bg-white border border-white shadow-[0_20px_60px_rgba(37,99,235,0.12)] p-5 sm:p-8">
-                  <div className="absolute -right-10 -top-10 w-56 h-56 bg-sky-100 rounded-full blur-2xl" />
-                  <div className="absolute right-24 top-6 w-10 h-10 rounded-full border-2 border-sky-200 animate-bubble hidden sm:block" />
-                  <div className="absolute right-40 top-16 w-5 h-5 rounded-full bg-orange-200 animate-bubble hidden sm:block" style={{ animationDelay: ".6s" }} />
-                  <div className="relative">
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-black px-2.5 py-1 rounded-full">{content?.hero?.badge1}</span>
-                      <span className="inline-flex items-center gap-1 bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-black px-2.5 py-1 rounded-full"><BadgeCheck className="w-3.5 h-3.5" /> {content?.hero?.badge2}</span>
-                    </div>
-                    <h1 className="font-display font-black text-[34px] sm:text-[52px] leading-[0.95] tracking-tight text-slate-900">
-                      <span className="text-gradient-blue">{(content?.hero?.line1 || "{name} ✦").replace("{name}", user?.name || "Guest")}</span><br />
-                      <span className="text-gradient-blue">{content?.hero?.line2}</span><br />
-                      <span className="text-gradient-orange">{content?.hero?.line3}</span>
-                    </h1>
-                    <p className="mt-3 text-slate-600 font-medium text-sm sm:text-base max-w-md">{(content?.hero?.subtitle || "").replace("{city}", location)}</p>
-
-                    {/* Big Search Pill */}
-                    <div className="mt-5 bg-slate-50 border border-slate-200 rounded-[24px] sm:rounded-full p-2 flex flex-col sm:flex-row gap-2 shadow-inner">
-                      <div className="flex items-center gap-2 flex-1 px-3">
-                        <MapPin className="w-5 h-5 text-blue-600 shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-[10px] font-black tracking-wider text-slate-400 uppercase">Your Location</p>
-                          <p className="text-sm font-bold text-slate-800 truncate">{location} ▾</p>
-                        </div>
-                      </div>
-                      <div className="hidden sm:block w-px bg-slate-200" />
-                      <div className="flex items-center gap-2 flex-[1.4] px-3 bg-white sm:bg-transparent rounded-full border sm:border-0 border-slate-200 py-2 sm:py-0">
-                        <Search className="w-5 h-5 text-slate-400 shrink-0" />
-                        <input value={search} onChange={e => setSearch(e.target.value)} placeholder={content?.hero?.searchPlaceholder} className="w-full bg-transparent outline-none text-sm font-semibold placeholder:text-slate-400" />
-                      </div>
-                      <button onClick={() => goToSection("partners")} className="bg-gradient-to-r from-blue-600 to-sky-500 text-white font-black text-sm px-6 py-3 rounded-full flex items-center justify-center gap-2 shadow-lg shadow-blue-500/30 hover:scale-[1.02] transition"><Search className="w-4 h-4" /> {content?.hero?.searchCta}</button>
-                    </div>
-
-                    {/* Stats */}
-                    <div className="mt-6 flex flex-wrap items-center gap-4 sm:gap-6">
-                      <div className="flex items-center gap-2">
-                        <div className="flex -space-x-2">
-                          {["/images/avatar-sample.webp", "/images/avatar-sample.webp", "/images/avatar-sample.webp"].map((s, i) => (<img key={i} src={s} className="w-8 h-8 rounded-full border-2 border-white object-cover" alt="" />))}
-                        </div>
-                        <div className="leading-tight"><p className="text-xs font-black">{content?.stats?.users?.value} {content?.stats?.users?.label}</p><p className="text-[11px] text-slate-500 font-semibold flex items-center gap-1"><Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {content?.stats?.users?.rating} {content?.stats?.users?.ratingLabel}</p></div>
-                      </div>
-                      <div className="h-8 w-px bg-slate-200 hidden sm:block" />
-                      <div className="leading-tight"><p className="text-sm font-black">{content?.stats?.partners?.value} {content?.stats?.partners?.label}</p><p className="text-[11px] text-slate-500 font-semibold">{(content?.stats?.partners?.note || "").replace("{city}", location)}</p></div>
-                      <div className="h-8 w-px bg-slate-200 hidden sm:block" />
-                      <div className="leading-tight"><p className="text-sm font-black flex items-center gap-1"><Timer className="w-4 h-4 text-blue-600" /> {content?.stats?.pickup?.value}</p><p className="text-[11px] text-slate-500 font-semibold">{content?.stats?.pickup?.label}</p></div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right hero bento image */}
-                <div className="lg:col-span-5 relative rounded-[32px] overflow-hidden min-h-[340px] shadow-[0_20px_60px_rgba(15,23,42,0.18)] group">
-                  <img src={content?.hero?.image} alt="Fresh laundry" className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-700" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-slate-900/10 to-transparent" />
-                  <div className="absolute top-4 left-4 right-4 flex justify-between items-start">
-                    <span className="glass rounded-full px-3 py-1.5 text-[11px] font-black text-slate-800 flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-orange-500" /> {content?.hero?.imageBadge}</span>
-                    <span className="bg-white rounded-full px-2.5 py-1 text-[11px] font-black flex items-center gap-1 shadow"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> 4.8</span>
-                  </div>
-                  <div className="absolute bottom-4 left-4 right-4 flex gap-3">
-                    <div className="glass flex-1 rounded-2xl p-3.5">
-                      <p className="text-[10px] font-black tracking-wider text-slate-500 uppercase">Live Order</p>
-                      <p className="text-sm font-black text-slate-900 mt-0.5">BB-2841 • In Process</p>
-                      <div className="mt-2 h-2 bg-slate-200 rounded-full overflow-hidden"><div className="h-full w-[62%] bg-gradient-to-r from-blue-600 to-sky-400 rounded-full" /></div>
-                      <p className="text-[11px] font-bold text-blue-700 mt-1.5">Arriving by 6:00 PM today</p>
-                    </div>
-                    <button onClick={() => setTab("track")} className="bg-orange-500 hover:bg-orange-600 text-white rounded-2xl px-4 font-black text-sm flex flex-col items-center justify-center gap-1 shadow-lg shadow-orange-500/40 transition"><Truck className="w-5 h-5" /> Track</button>
-                  </div>
-                  <div className="absolute top-[38%] right-4 glass rounded-2xl px-3 py-2 animate-floaty hidden sm:flex items-center gap-2"><Gift className="w-4 h-4 text-orange-500" /><div className="leading-none"><p className="text-[11px] font-black">{content?.hero?.floatingOfferTitle}</p><p className="text-[10px] font-bold text-slate-500">{content?.hero?.floatingOfferCode}</p></div></div>
-                </div>
-              </section>
-
-              {/* Marquee strip */}
-              <div className="mt-4 bg-slate-900 rounded-full overflow-hidden py-2.5">
-                <div className="flex whitespace-nowrap animate-marquee gap-8 text-white text-xs font-bold">
-                  {Array(2).fill(["✦ 100% Secure & Trusted", "✦ 24/7 Support", "✦ Free Pickup in Bhubaneswar", "✦ Fresh Clothes, Happier You", "✦ 120+ Verified Partners", "✦ Express 30 Min Delivery"]).flat().map((t, i) => (<span key={i} className="flex items-center gap-2">{t}</span>))}
-                </div>
+                            {/* ===== Home page blocks — rendered from the admin builder ===== */}
+              <div style={{ ...themeVars(design?.theme), fontFamily: "var(--bb-font-body)" }}>
+                {hasBlocks ? (
+                  <PageRenderer
+                    design={design}
+                    vars={pageVars}
+                    partners={PARTNERS}
+                    onAction={(target: string) => goToSection(target)}
+                  />
+                ) : (
+                  <p className="text-center text-sm font-bold text-slate-400 py-10">No home page sections published yet.</p>
+                )}
               </div>
-
-              {/* Categories */}
-              <section className="mt-6">
-                <div className="flex items-center justify-between mb-3 px-1">
-                  <h2 className="font-display font-black text-lg sm:text-xl flex items-center gap-2"><Sparkle className="w-5 h-5 text-orange-500 fill-orange-500" /> What do you need today?</h2>
-                  <button className="text-xs font-black text-blue-600 flex items-center gap-1">View All <ArrowRight className="w-3.5 h-3.5" /></button>
-                </div>
-                <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2 -mx-1 px-1">
-                  {CATEGORIES.map(c => {
-                    const active = cat === c.id;
-                    return (
-                      <button key={c.id} onClick={() => setCat(c.id)} className={`shrink-0 w-[168px] text-left rounded-[24px] p-4 border-2 transition-all ${active ? "border-slate-900 bg-slate-900 text-white shadow-xl scale-[1.02]" : "bg-white border-white hover:border-blue-200 shadow-sm"}`}>
-                        <div className={`w-11 h-11 rounded-2xl ${active ? c.bg : "bg-blue-50 text-blue-600"} flex items-center justify-center mb-3`}><c.icon className="w-6 h-6" /></div>
-                        <p className={`font-black text-sm leading-tight ${active ? "text-white" : "text-slate-900"}`}>{c.label}</p>
-                        <p className={`text-[11px] font-bold mt-1 ${active ? "text-slate-300" : "text-slate-500"}`}>{c.price}</p>
-                        <p className={`mt-3 text-[11px] font-black flex items-center gap-1 ${active ? "text-sky-300" : "text-blue-600"}`}>Book Now <ArrowRight className="w-3 h-3" /></p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* BENTO GRID: Partners (8) + Track/Wallet/Offer (4) */}
-              <section id="partners" className="mt-6 grid lg:grid-cols-12 gap-4 scroll-mt-36">
-                <div className="lg:col-span-8 bg-white rounded-[32px] border border-white shadow-[0_16px_50px_rgba(37,99,235,0.10)] p-4 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <h2 className="font-display font-black text-xl flex items-center gap-2"><Star className="w-6 h-6 fill-amber-400 text-amber-400" /> Nearby Laundry Partners</h2>
-                    <div className="flex items-center gap-2">
-                      <span className="hidden sm:inline-flex text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full">{filtered.length} partners near you</span>
-                      <button onClick={() => setViewMode(viewMode === "grid" ? "list" : "grid")} className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200">{viewMode === "grid" ? <List className="w-4 h-4" /> : <LayoutGrid className="w-4 h-4" />}</button>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2 mb-4 overflow-x-auto no-scrollbar">
-                    {["All", "Wash & Fold", "Ironing", "Dry Cleaning"].map(s => (
-                      <button key={s} onClick={() => { if (s === "All") setCat("all"); else if (s === "Wash & Fold") setCat("wash"); else if (s === "Ironing") setCat("ironing"); else setCat("dry"); }} className={`shrink-0 px-4 py-2 rounded-full text-xs font-black border transition ${(s === "All" && cat === "all") || (s === "Wash & Fold" && cat === "wash") || (s === "Ironing" && cat === "ironing") || (s === "Dry Cleaning" && cat === "dry") ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200"}`}>{s}</button>
-                    ))}
-                    <span className="ml-auto shrink-0 inline-flex items-center gap-1 text-xs font-bold text-slate-500 px-2"><SlidersHorizontal className="w-3.5 h-3.5" /> Sort: Nearest</span>
-                  </div>
-
-                  <div className={viewMode === "grid" ? "grid sm:grid-cols-2 xl:grid-cols-3 gap-4" : "space-y-3"}>
-                    {filtered.map((p, idx) => (
-                      <motion.article key={p.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.06 }} className={`group bg-white border border-slate-100 rounded-[24px] overflow-hidden hover:shadow-[0_18px_40px_rgba(15,23,42,0.12)] hover:-translate-y-1 transition-all ${viewMode === "list" ? "sm:flex" : ""}`}>
-                        <div className={`relative ${viewMode === "list" ? "sm:w-56 shrink-0" : ""} h-40 overflow-hidden`}>
-                          <img src={p.img} alt={p.name} className="w-full h-full object-cover group-hover:scale-110 transition duration-700" />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-                          <span className="absolute top-3 left-3 bg-white/95 text-slate-900 text-[11px] font-black px-2 py-1 rounded-full flex items-center gap-1 shadow"><Star className="w-3 h-3 fill-emerald-500 text-emerald-500" /> {p.rating} <span className="text-slate-400 font-bold">({p.reviews})</span></span>
-                          <button aria-label={`Favorite ${p.name}`} aria-pressed={favs.includes(p.id)} onClick={() => toggleFav(p.id)} className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 flex items-center justify-center shadow hover:scale-110 transition"><Heart className={`w-4 h-4 ${favs.includes(p.id) ? "fill-red-500 text-red-500" : "text-slate-600"}`} /></button>
-                          <span className={`absolute bottom-3 left-3 bg-gradient-to-r ${p.color} text-white text-[10px] font-black px-2.5 py-1 rounded-full`}>{p.tag}</span>
-                        </div>
-                        <div className="p-4 flex-1">
-                          <div className="flex justify-between items-start gap-2">
-                            <h3 className="font-black text-[15px] leading-tight">{p.name}</h3>
-                            <div className="text-right shrink-0"><p className="font-black text-blue-600">₹{p.price}<span className="text-[11px] text-slate-400">/kg</span></p><p className="text-[11px] text-slate-400 line-through font-bold">₹{p.mrp}/kg</p></div>
-                          </div>
-                          <p className="text-xs font-semibold text-slate-500 flex items-center gap-1 mt-1"><MapPin className="w-3.5 h-3.5 text-blue-500" /> {p.area}</p>
-                          <div className="flex gap-3 mt-2 text-[11px] font-bold text-slate-600">
-                            <span className="flex items-center gap-1"><Navigation className="w-3.5 h-3.5" /> {p.distance}</span>
-                            <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {p.time}</span>
-                          </div>
-                          <div className="flex flex-wrap gap-1.5 mt-3">{p.services.map(s => (<span key={s} className="text-[10px] font-black bg-slate-100 text-slate-600 px-2 py-1 rounded-full">{s}</span>))}</div>
-                          <div className="flex items-center justify-between mt-4">
-                            <span className="text-[11px] font-black text-orange-600 bg-orange-50 border border-orange-100 px-2 py-1 rounded-full">{p.offer}</span>
-                            <button onClick={() => { setService(p.services[0]); setSelected(p); setQty(3); }} className="bg-slate-900 hover:bg-blue-600 text-white text-xs font-black px-4 py-2.5 rounded-full flex items-center gap-1.5 transition">Book Now <ArrowRight className="w-3.5 h-3.5" /></button>
-                          </div>
-                        </div>
-                      </motion.article>
-                    ))}
-                    {filtered.length === 0 && <div className="col-span-full text-center py-12"><p className="font-black text-slate-700">No partners found</p><p className="text-sm text-slate-500">Try a different search or category</p><button onClick={() => { setSearch(""); setCat("all"); }} className="mt-3 bg-blue-600 text-white text-xs font-black px-4 py-2 rounded-full">Clear Filters</button></div>}
-                  </div>
-                </div>
-
-                {/* Right column */}
-                <div className="lg:col-span-4 space-y-4">
-                  {/* Track card */}
-                  <div className="bg-white rounded-[28px] border border-white shadow-[0_16px_50px_rgba(37,99,235,0.10)] p-5">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-display font-black flex items-center gap-2"><span className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center"><Truck className="w-5 h-5" /></span> Track Your Order</h3>
-                      <span className="text-[10px] font-black bg-blue-50 text-blue-700 px-2 py-1 rounded-full">LIVE</span>
-                    </div>
-                    <p className="text-xs font-semibold text-slate-500 mt-1">Live Order Tracking • BB-2841</p>
-                    <div className="mt-5 relative">
-                      <div className="absolute top-4 left-4 right-4 h-1 bg-slate-100 rounded-full"><div className="h-full bg-gradient-to-r from-blue-600 to-sky-400 rounded-full transition-all" style={{ width: `${trackStep * 33}%` }} /></div>
-                      <div className="relative flex justify-between">
-                        {["Picked Up", "In Process", "Ready", "Delivered"].map((s, i) => (
-                          <button key={s} onClick={() => setTrackStep(i)} className="flex flex-col items-center gap-1.5 w-16">
-                            <span className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition ${i <= trackStep ? "bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/30" : "bg-white border-slate-200 text-slate-400"}`}>{i < trackStep ? <Check className="w-4 h-4" /> : <span className="text-[11px] font-black">{i + 1}</span>}</span>
-                            <span className={`text-[10px] font-black text-center leading-tight ${i <= trackStep ? "text-slate-900" : "text-slate-400"}`}>{s}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <button onClick={() => setTab("track")} className="mt-5 w-full bg-orange-500 hover:bg-orange-600 text-white font-black py-3 rounded-full flex items-center justify-center gap-2 transition">Track Now <ArrowRight className="w-4 h-4" /></button>
-                  </div>
-
-                  {/* Wallet mini */}
-                  <div className="bg-slate-900 text-white rounded-[28px] p-5 relative overflow-hidden">
-                    <div className="absolute -right-8 -top-8 w-36 h-36 bg-blue-600/40 rounded-full blur-2xl" />
-                    <div className="relative flex justify-between items-start">
-                      <div><p className="text-[11px] font-bold text-slate-400 tracking-wider uppercase">BB Wallet</p><p className="font-display font-black text-3xl mt-1">₹1,250</p><p className="text-xs text-slate-400 font-semibold mt-1">₹250 cashback available</p></div>
-                      <span className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center"><Wallet className="w-5 h-5" /></span>
-                    </div>
-                    <div className="relative flex gap-2 mt-4">
-                      <button onClick={() => showToast("Wallet top-up is not connected. No money was added.")} className="flex-1 bg-white text-slate-900 font-black text-xs py-2.5 rounded-full">+ Add Money</button>
-                      <button onClick={() => setTab("wallet")} className="flex-1 bg-white/10 font-black text-xs py-2.5 rounded-full border border-white/20">History</button>
-                    </div>
-                  </div>
-
-                  {/* Offer card */}
-                  <div className="rounded-[28px] overflow-hidden bg-gradient-to-br from-blue-700 via-blue-600 to-sky-500 text-white p-5 relative shadow-[0_16px_40px_rgba(37,99,235,0.35)]">
-                    <Gift className="absolute -right-4 -bottom-4 w-28 h-28 text-white/10 rotate-12" />
-                    <p className="font-display font-black text-xl leading-tight">Get 10% OFF<br /><span className="text-sky-200 text-sm font-bold">on Your First Booking</span></p>
-                    <button onClick={() => copyCode("WELCOME10")} className="mt-3 inline-flex items-center gap-2 bg-white/15 border border-dashed border-white/50 rounded-full px-3 py-1.5 text-xs font-black">Use Code: WELCOME10 {copied === "WELCOME10" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}</button>
-                    <button onClick={() => goToSection("partners")} className="mt-3 block bg-orange-500 text-white text-xs font-black px-4 py-2.5 rounded-full">Book Now →</button>
-                  </div>
-
-                  {/* Smart City */}
-                  <div className="bg-white rounded-[28px] border border-white shadow-sm p-4 flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white shrink-0"><Store className="w-8 h-8" /></div>
-                    <div className="flex-1"><p className="font-black text-sm">Smart City Bhubaneswar ❤️</p><p className="text-xs text-slate-500 font-semibold">BB LaundryLink • Your Laundry, Our Care</p></div>
-                    <ChevronRight className="w-5 h-5 text-slate-400" />
-                  </div>
-                </div>
-              </section>
-
-              {/* How it works */}
-              <section id="how-it-works" className="mt-6 bg-white rounded-[32px] border border-white shadow-sm p-5 sm:p-7 scroll-mt-36">
-                <h2 className="font-display font-black text-xl text-center">{content?.howItWorks?.title} <span className="text-gradient-orange">{content?.howItWorks?.highlight}</span></h2>
-                <div className="grid sm:grid-cols-3 gap-4 mt-6">
-                  {(content?.howItWorks?.steps || []).map((s2, i) => {
-                    const Icon = [CalendarClock, Bike, Package][i % 3];
-                    return (
-                      <div key={i} className="relative text-center p-5 rounded-[24px] bg-slate-50 border border-slate-100">
-                        <span className="absolute top-3 right-4 font-display font-black text-2xl text-slate-200">{s2.n}</span>
-                        <div className={`w-14 h-14 mx-auto rounded-2xl ${TONE_BG[s2.tone] || "bg-blue-600"} text-white flex items-center justify-center shadow-lg`}><Icon className="w-7 h-7" /></div>
-                        <p className="font-black mt-3">{s2.title}</p><p className="text-xs text-slate-500 font-semibold mt-1 leading-relaxed">{s2.text}</p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Offers */}
-              <section id="offers" className="mt-6 scroll-mt-36">
-                <h2 className="font-display font-black text-xl mb-3 flex items-center gap-2 px-1"><BadgePercent className="w-6 h-6 text-orange-500" /> {content?.offers?.title}</h2>
-                <div className="grid sm:grid-cols-3 gap-4">
-                  {(content?.offers?.items || []).map((o, i) => (
-                    <div key={i} className={`rounded-[24px] bg-gradient-to-br ${TONE_GRADIENT[o.tone] || TONE_GRADIENT.orange} text-white p-5 relative overflow-hidden`}>
-                      <p className="font-display font-black text-lg leading-tight">{o.title}</p><p className="text-xs font-semibold text-white/80 mt-1">{o.text}</p>
-                      <button onClick={() => copyCode(o.code)} className="mt-4 bg-white text-slate-900 text-xs font-black px-3 py-2 rounded-full flex items-center gap-1.5">{o.code} {copied === o.code ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}</button>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* Trust strip */}
-              <section className="mt-6 bg-white rounded-[28px] border border-white shadow-sm px-5 py-5 grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {(content?.trustStrip || []).map((x, i) => {
-                  const Icon = [ShieldCheck, BadgeCheck, Headphones, Heart][i % 4];
-                  const chip = { blue: "text-blue-600 bg-blue-50", indigo: "text-indigo-600 bg-indigo-50", orange: "text-orange-600 bg-orange-50", rose: "text-rose-600 bg-rose-50" }[x.tone] || "text-blue-600 bg-blue-50";
-                  return (
-                    <div key={i} className="flex items-center gap-3 justify-center"><span className={`w-11 h-11 rounded-2xl ${chip} flex items-center justify-center`}><Icon className="w-6 h-6" /></span><div className="leading-tight"><p className="font-black text-sm">{x.title}</p><p className="text-xs text-slate-500 font-bold">{x.text}</p></div></div>
-                  );
-                })}
-              </section>
-              <p className="text-center mt-6 text-xs font-bold text-slate-400">{content?.footer?.text} • {content?.footer?.sub}</p>
+              <p className="text-center mt-6 text-xs font-bold text-slate-400">{design?.footer?.text || content?.footer?.text} • {design?.footer?.sub || content?.footer?.sub}</p>
             </motion.div>
           )}
 

@@ -120,9 +120,9 @@ describe("home page CMS", () => {
     expect(getSnapshot().home.hero.line2).toBe(DEFAULT_HOME_CONTENT.hero.line2);
   });
 
-  it("renders the CMS panel for a CMS editor", async () => {
+  it("renders the page builder for a CMS editor", async () => {
     renderAs("CMS Editor");
-    expect(await screen.findByText("Home page CMS")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Preview/i })).toBeTruthy();
+    expect(await screen.findByText("Home page builder")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Publish$/ }).length).toBeGreaterThan(0);
   });
 });
