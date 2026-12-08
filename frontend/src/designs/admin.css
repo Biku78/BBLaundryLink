@@ -67,3 +67,39 @@
 .provided-design .builder-inspector-empty h3 { color: #324970; font-size: 13px; font-weight: 800; }
 @media (max-width: 1150px) { .provided-design .builder-layout { grid-template-columns: minmax(200px, 240px) minmax(0, 1fr); } .provided-design .builder-inspector { grid-column: 1 / -1; } .provided-design .builder-inspector-body { max-height: none; } }
 @media (max-width: 700px) { .provided-design .builder-layout { display: flex; flex-direction: column; } .provided-design .builder-library, .provided-design .builder-canvas-column, .provided-design .builder-inspector { width: 100%; } .provided-design .builder-template-list { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 200px; } }
+
+/* Focused editing: persistent controls with independently scrollable panes. */
+.provided-design .builder-library-stack { display: flex; flex-direction: column; }
+.provided-design .builder-sections-card { order: 0; }
+.provided-design .builder-library-card { order: 1; }
+.provided-design .builder-library-stack > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
+.provided-design .builder-library-stack { gap: 12px; }
+.provided-design .builder-sections-card > .overflow-y-auto { max-height: 180px; }
+.provided-design .builder-canvas-toolbar, .provided-design .builder-device-switch, .provided-design .builder-focus-nav { display: flex; align-items: center; gap: 7px; }
+.provided-design .builder-canvas-toolbar { justify-content: space-between; flex-wrap: wrap; margin-bottom: 9px; }
+.provided-design .builder-view-switch { display: flex; gap: 3px; border: 1px solid #dbe7fa; background: #fff; border-radius: 12px; padding: 3px; }
+.provided-design .builder-view-switch button { border-radius: 9px; color: #7b8cad; font-size: 10px; font-weight: 800; padding: 7px 10px; }
+.provided-design .builder-view-switch button.active { color: #fff; background: #1364ec; box-shadow: 0 3px 10px #1467ed40; }
+.provided-design .builder-focus-nav { padding: 8px 10px; margin-bottom: 9px; border: 1px solid #dce8f9; border-radius: 14px; background: #fff; }
+.provided-design .builder-focus-nav > button { width: 30px; height: 30px; flex: none; border-radius: 9px; color: #2760c3; background: #eef5ff; font-size: 22px; line-height: 1; }
+.provided-design .builder-focus-nav > button:disabled { opacity: .35; }
+.provided-design .builder-section-select { flex: 1; min-width: 0; }
+.provided-design .builder-section-select span { display: block; font-size: 8px; font-weight: 900; letter-spacing: .09em; color: #9aabc7; }
+.provided-design .builder-section-select select { display: block; width: 100%; padding: 1px 0; border: 0; background: transparent; color: #213b6c; font-size: 12px; font-weight: 800; outline: none; }
+.provided-design .builder-section-count { color: #94a6c2; font-size: 10px; font-weight: 800; white-space: nowrap; }
+.provided-design .builder-canvas-scroller { min-height: 0; padding: 5px; overflow: auto; border-radius: 19px; background: linear-gradient(140deg, #e4edfb, #f3f7ff); }
+.provided-design .builder-canvas-surface { min-height: 220px; }
+.provided-design .builder-canvas-placeholder { min-height: 170px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #8ba3c9; text-align: center; font-size: 11px; }
+.provided-design .builder-canvas-placeholder strong { color: #324e80; font-size: 13px; }
+@media (min-width: 1151px) and (min-height: 650px) {
+  .provided-design .admin-builder-container { height: 100dvh; overflow: hidden; padding-bottom: 0; }
+  .provided-design .admin-builder-main { height: 100dvh; overflow: hidden; }
+  .provided-design .builder-admin-note { display: none; }
+  .provided-design .builder-workspace { height: calc(100dvh - 215px); display: flex; flex-direction: column; min-height: 0; }
+  .provided-design .builder-workspace > .builder-layout { flex: 1; min-height: 0; align-items: stretch; }
+  .provided-design .builder-library { min-height: 0; overflow: auto; padding: 0 2px 8px; }
+  .provided-design .builder-canvas-column { min-height: 0; display: flex; flex-direction: column; }
+  .provided-design .builder-canvas-scroller { flex: 1; }
+  .provided-design .builder-inspector { min-height: 0; display: flex; flex-direction: column; }
+  .provided-design .builder-inspector-body { flex: 1; min-height: 0; max-height: none; }
+}

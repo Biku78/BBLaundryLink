@@ -146,6 +146,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
   const [selectedId, setSelectedId] = useState(design.blocks?.[0]?.id || null);
   const [tab, setTab] = useState("blocks");
   const [device, setDevice] = useState("desktop");
+  const [canvasMode, setCanvasMode] = useState("section");
   const [addOpen, setAddOpen] = useState(false);
   const [librarySearch, setLibrarySearch] = useState("");
   const [libraryGroup, setLibraryGroup] = useState("all");
@@ -177,6 +178,12 @@ export function BuilderPanel({ db, notify, partners = [] }) {
   const blocks = draft.blocks || [];
   const selectedBlock = blocks.find((block) => block.id === selectedId);
   const selectedDef = selectedBlock && BLOCK_TYPES[selectedBlock.type];
+  const selectedIndex = blocks.findIndex((block) => block.id === selectedId);
+  const canvasBlocks = canvasMode === "page" ? blocks : selectedBlock ? [selectedBlock] : [];
+  const selectAdjacent = (offset) => {
+    const nextIndex = selectedIndex + offset;
+    if (nextIndex >= 0 && nextIndex < blocks.length) { setSelectedId(blocks[nextIndex].id); setCanvasMode("section"); }
+  };
   const libraryTypes = Object.entries(BLOCK_TYPES).filter(([type, def]) =>
     (libraryGroup === "all" || BLOCK_GROUPS.find((group) => group.id === libraryGroup)?.types.includes(type)) &&
     `${def.label} ${def.hint}`.toLowerCase().includes(librarySearch.toLowerCase()),
@@ -223,6 +230,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
     const next = [...blocks, block];
     commit({ ...draft, blocks: next });
     setSelectedId(block.id);
+    setCanvasMode("section");
     setAddOpen(false);
     setTab("blocks");
     notify(`${BLOCK_TYPES[type].label} added`);
@@ -247,14 +255,14 @@ export function BuilderPanel({ db, notify, partners = [] }) {
           <div className="min-w-0 flex-1">
             <p className="builder-eyebrow">WEBSITE <span>›</span> PAGE BUILDER</p><p className="font-display font-black text-base text-slate-900 leading-tight">Home page builder <span className="builder-live">● Live editing</span></p>
             <p className="text-[11px] font-semibold text-slate-500">
-              {blocks.length} sections · {blocks.filter((b) => b.enabled).length} visible · click any block on the canvas to edit it
+              {blocks.length} sections · {blocks.filter((b) => b.enabled).length} visible · choose a section to edit
             </p>
           </div>
           <div className="flex items-center gap-1">
             <button onClick={undo} disabled={!history.length} aria-label="Undo" className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center disabled:opacity-30"><Undo2 className="w-4 h-4" /></button>
             <button onClick={redo} disabled={!future.length} aria-label="Redo" className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center disabled:opacity-30"><Redo2 className="w-4 h-4" /></button>
           </div>
-          <Btn size="sm" variant="ghost" onClick={() => { adminActions.resetDesign(); setDraft(adminActions.getDesign()); notify("Builder reset to the shipped layout"); }}><RefreshCw className="w-3.5 h-3.5" /> Reset</Btn>
+          <Btn size="sm" variant="ghost" onClick={() => { adminActions.resetDesign(); const reset = adminActions.getDesign(); setDraft(reset); setSelectedId(reset.blocks?.[0]?.id || null); setCanvasMode("section"); notify("Builder reset to the shipped layout"); }}><RefreshCw className="w-3.5 h-3.5" /> Reset</Btn>
           <Btn size="sm" onClick={publish} disabled={!dirty}><Save className="w-3.5 h-3.5" /> Publish</Btn>
         </div>
         {dirty && (
@@ -279,7 +287,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
           </div>
 
           {tab === "blocks" && (
-            <div className="space-y-3">
+            <div className="builder-library-stack space-y-3">
             <Card pad="p-3" className="builder-library-card" role="region" aria-label="Sections library">
               <div className="builder-library-heading"><div><p>Sections library</p><span>Build your page, your way</span></div><Layers size={17} /></div>
               <label className="builder-search"><Search size={15} /><input value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} placeholder="Search sections..." aria-label="Search sections" /></label>
@@ -307,7 +315,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
                     <div key={block.id} draggable onDragStart={() => setDraggedId(block.id)} onDragEnd={() => setDraggedId(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); dropBefore(block.id); }} className={`rounded-2xl border transition ${active ? "border-blue-400 bg-blue-50/60" : "border-slate-200 bg-white"}`}>
                       <div className="flex items-center gap-1.5 p-2">
                         <GripVertical className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-                        <button onClick={() => setSelectedId(block.id)} className="flex items-center gap-1.5 min-w-0 flex-1 text-left">
+                        <button onClick={() => { setSelectedId(block.id); setCanvasMode("section"); }} className="flex items-center gap-1.5 min-w-0 flex-1 text-left">
                           <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${block.enabled ? CHIP.blue : CHIP.slate}`}><IconCmp className="w-3 h-3" /></span>
                           <span className={`text-[11px] font-black truncate ${block.enabled ? "text-slate-800" : "text-slate-400 line-through"}`}>{block.label || def?.label}</span>
                         </button>
@@ -424,17 +432,32 @@ export function BuilderPanel({ db, notify, partners = [] }) {
 
         {/* canvas */}
         <div className="builder-canvas-column">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex gap-1.5">
+          <div className="builder-canvas-toolbar">
+            <div className="builder-view-switch" role="group" aria-label="Canvas view">
+              <button type="button" className={canvasMode === "section" ? "active" : ""} aria-pressed={canvasMode === "section"} onClick={() => setCanvasMode("section")}>Section focus</button>
+              <button type="button" className={canvasMode === "page" ? "active" : ""} aria-pressed={canvasMode === "page"} onClick={() => setCanvasMode("page")}>Full page</button>
+            </div>
+            <div className="builder-device-switch">
               {[{ id: "desktop", icon: Monitor }, { id: "tablet", icon: LayoutGrid }, { id: "mobile", icon: Smartphone }].map(({ id, icon: Icon }) => (
                 <button key={id} onClick={() => setDevice(id)} aria-label={id} className={`w-9 h-9 rounded-full flex items-center justify-center ${device === id ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-500"}`}><Icon className="w-4 h-4" /></button>
               ))}
             </div>
             <Pill tone={dirty ? "amber" : "emerald"}>{dirty ? "draft" : "published"}</Pill>
           </div>
-
+          <div className="builder-focus-nav">
+            <button type="button" onClick={() => selectAdjacent(-1)} disabled={selectedIndex <= 0} aria-label="Previous section">‹</button>
+            <label className="builder-section-select"><span>EDITING SECTION</span>
+              <select aria-label="Choose section" value={selectedBlock?.id || ""} onChange={(event) => { setSelectedId(event.target.value || null); setCanvasMode("section"); }}>
+                {!selectedBlock && <option value="">Select a section</option>}
+                {blocks.map((block) => <option key={block.id} value={block.id}>{block.label || BLOCK_TYPES[block.type]?.label}{block.enabled ? "" : " (hidden)"}</option>)}
+              </select>
+            </label>
+            <span className="builder-section-count">{selectedIndex >= 0 ? selectedIndex + 1 : 0} / {blocks.length}</span>
+            <button type="button" onClick={() => selectAdjacent(1)} disabled={selectedIndex < 0 || selectedIndex >= blocks.length - 1} aria-label="Next section">›</button>
+          </div>
+          <div className="builder-canvas-scroller" role="region" aria-label="Page preview" tabIndex={0}>
           <div
-            className="mx-auto transition-all"
+            className="builder-canvas-surface mx-auto transition-all"
             style={{
               ...themeVars(draft.theme),
               width: device === "mobile" ? 380 : device === "tablet" ? 768 : "100%",
@@ -445,7 +468,6 @@ export function BuilderPanel({ db, notify, partners = [] }) {
               fontFamily: "var(--bb-font-body)",
               border: "1px solid rgba(15,23,42,.08)",
             }}
-            onClick={() => setSelectedId(null)}
           >
             <div className="mb-3 flex items-center justify-between gap-2 rounded-full px-3 py-2" style={{ background: "var(--bb-surface)", boxShadow: `0 8px 24px var(--bb-primary-soft)` }}>
               <img src="/images/logo.webp" alt="BB LaundryLink" style={{ width: 96, height: 26, objectFit: "contain" }} />
@@ -456,13 +478,14 @@ export function BuilderPanel({ db, notify, partners = [] }) {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--bb-section-gap)" }}>
-              {blocks.map((block) => (
+              {canvasBlocks.map((block) => (
                 <CanvasBlock key={block.id} block={block} selected={block.id === selectedId} onSelect={setSelectedId}>
                   <div style={{ pointerEvents: "none" }}>
-                    <PageRenderer design={{ blocks: [block] }} vars={vars} partners={partners} editor />
+                    <PageRenderer design={{ blocks: [{ ...block, enabled: true }] }} vars={vars} partners={partners} editor />
                   </div>
                 </CanvasBlock>
               ))}
+              {blocks.length > 0 && !selectedBlock && canvasMode === "section" && <div className="builder-canvas-placeholder"><Sparkles size={24} /><strong>Choose a section to start editing</strong><span>Select one from Page sections or the menu above.</span></div>}
               {!blocks.length && (
                 <button onClick={() => setAddOpen(true)} className="border-2 border-dashed rounded-3xl py-16 text-center w-full" style={{ borderColor: "var(--bb-primary-line)" }}>
                   <Plus className="w-8 h-8 mx-auto" style={{ color: "var(--bb-primary)" }} />
@@ -471,7 +494,8 @@ export function BuilderPanel({ db, notify, partners = [] }) {
               )}
             </div>
 
-            <p className="text-center text-[11px] font-bold mt-5" style={{ color: "var(--bb-muted)" }}>{draft.footer?.text} • {draft.footer?.sub}</p>
+            {canvasMode === "page" && <p className="text-center text-[11px] font-bold mt-5" style={{ color: "var(--bb-muted)" }}>{draft.footer?.text} • {draft.footer?.sub}</p>}
+          </div>
           </div>
         </div>
         <aside className="builder-inspector" aria-label="Section settings">
