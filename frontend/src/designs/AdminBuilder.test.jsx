@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { configureStore } from "@reduxjs/toolkit";
@@ -82,11 +82,29 @@ describe("builder panel", () => {
     expect(screen.getAllByText("Hero bento").length).toBeGreaterThan(0);
   });
 
+  it("filters the library and adds a section to the draft", async () => {
+    await openBuilder();
+    const library = screen.getByRole("region", { name: "Sections library" });
+    fireEvent.change(within(library).getByLabelText("Search sections"), { target: { value: "newsletter" } });
+    expect(within(library).queryByText("Hero bento (full)")).toBeNull();
+    fireEvent.click(within(library).getByRole("button", { name: /Newsletter signup/i }));
+    expect(screen.getByText(/Newsletter signup added/i)).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Section settings" }).textContent).toContain("Newsletter signup");
+  });
+
+  it("edits a selected section from the inspector", async () => {
+    await openBuilder();
+    const inspector = screen.getByRole("complementary", { name: "Section settings" });
+    fireEvent.change(within(inspector).getByLabelText("Section name"), { target: { value: "My custom hero" } });
+    expect(within(inspector).getByLabelText("Section name").value).toBe("My custom hero");
+    expect(screen.getByText(/Unpublished changes/i)).toBeTruthy();
+  });
+
   it("adds a block from the sheet", async () => {
     await openBuilder();
     const before = getSnapshot().design.blocks.length;
     fireEvent.click(screen.getAllByRole("button", { name: /^Add$/ })[0]);
-    fireEvent.click(await screen.findByText("Newsletter signup"));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Add a section" })).getByText("Newsletter signup"));
     const blocks = getSnapshot().design.blocks;
     expect(blocks.length).toBe(before);
     expect(screen.getByText(/Newsletter signup added/i)).toBeTruthy();
