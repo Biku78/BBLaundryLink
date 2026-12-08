@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, Trash2, Copy, Eye, EyeOff, ArrowUp, ArrowDown, Save, RefreshCw, Palette, Type, Globe, Monitor, Smartphone, Undo2, Redo2, Sparkles, Layers, LayoutGrid, Image as ImageIcon, Megaphone, Activity, Percent, ShieldCheck, HelpCircle, Mail, Minus, Columns3, Store, GripVertical, AlertCircle } from "lucide-react";
+import { Plus, Trash2, Copy, Eye, EyeOff, ArrowUp, ArrowDown, Save, RefreshCw, Palette, Type, Globe, Monitor, Smartphone, Undo2, Redo2, Sparkles, Layers, LayoutGrid, Image as ImageIcon, Megaphone, Activity, Percent, ShieldCheck, HelpCircle, Mail, Minus, Columns3, Store, GripVertical, AlertCircle, Search } from "lucide-react";
 import { Card, Pill, Btn, Field, TextInput, Select, Toggle, Sheet } from "./AdminUI";
 import { CHIP } from "./adminTones";
 import { adminActions } from "../services/adminApi";
@@ -147,6 +147,9 @@ export function BuilderPanel({ db, notify, partners = [] }) {
   const [tab, setTab] = useState("blocks");
   const [device, setDevice] = useState("desktop");
   const [addOpen, setAddOpen] = useState(false);
+  const [librarySearch, setLibrarySearch] = useState("");
+  const [libraryGroup, setLibraryGroup] = useState("all");
+  const [draggedId, setDraggedId] = useState(null);
   const [history, setHistory] = useState([]);
   const [future, setFuture] = useState([]);
 
@@ -172,6 +175,24 @@ export function BuilderPanel({ db, notify, partners = [] }) {
   };
 
   const blocks = draft.blocks || [];
+  const selectedBlock = blocks.find((block) => block.id === selectedId);
+  const selectedDef = selectedBlock && BLOCK_TYPES[selectedBlock.type];
+  const libraryTypes = Object.entries(BLOCK_TYPES).filter(([type, def]) =>
+    (libraryGroup === "all" || BLOCK_GROUPS.find((group) => group.id === libraryGroup)?.types.includes(type)) &&
+    `${def.label} ${def.hint}`.toLowerCase().includes(librarySearch.toLowerCase()),
+  );
+  const dropBefore = (targetId) => {
+    if (!draggedId || draggedId === targetId) return;
+    const next = [...blocks];
+    const from = next.findIndex((block) => block.id === draggedId);
+    if (from < 0) return;
+    const [moving] = next.splice(from, 1);
+    const to = next.findIndex((block) => block.id === targetId);
+    if (to < 0) return;
+    next.splice(to, 0, moving);
+    commit({ ...draft, blocks: next });
+    setDraggedId(null);
+  };
 
   const patchBlock = (id, patch) => commit({ ...draft, blocks: blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)) });
   const moveBlock = (id, dir) => {
@@ -219,12 +240,12 @@ export function BuilderPanel({ db, notify, partners = [] }) {
   const vars = { city: "Bhubaneswar", name: "Ritika" };
 
   return (
-    <div className="space-y-4">
+    <div className="builder-workspace space-y-4">
       {/* toolbar */}
       <Card pad="p-3 sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-0 flex-1">
-            <p className="font-display font-black text-base text-slate-900 leading-tight">Home page builder</p>
+            <p className="builder-eyebrow">WEBSITE <span>›</span> PAGE BUILDER</p><p className="font-display font-black text-base text-slate-900 leading-tight">Home page builder <span className="builder-live">● Live editing</span></p>
             <p className="text-[11px] font-semibold text-slate-500">
               {blocks.length} sections · {blocks.filter((b) => b.enabled).length} visible · click any block on the canvas to edit it
             </p>
@@ -246,9 +267,9 @@ export function BuilderPanel({ db, notify, partners = [] }) {
         )}
       </Card>
 
-      <div className="grid lg:grid-cols-12 gap-4">
+      <div className="builder-layout">
         {/* left rail: blocks / theme / seo */}
-        <div className="lg:col-span-4 space-y-3">
+        <div className="builder-library space-y-3">
           <div className="flex bg-white rounded-full p-1 border border-slate-200">
             {[{ id: "blocks", label: "Sections", icon: Layers }, { id: "theme", label: "Design", icon: Palette }, { id: "seo", label: "SEO", icon: Globe }].map(({ id, label, icon: Icon }) => (
               <button key={id} onClick={() => setTab(id)} className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-full text-[11px] font-black transition ${tab === id ? "bg-slate-900 text-white" : "text-slate-500"}`}>
@@ -258,7 +279,21 @@ export function BuilderPanel({ db, notify, partners = [] }) {
           </div>
 
           {tab === "blocks" && (
-            <Card pad="p-3">
+            <div className="space-y-3">
+            <Card pad="p-3" className="builder-library-card" role="region" aria-label="Sections library">
+              <div className="builder-library-heading"><div><p>Sections library</p><span>Build your page, your way</span></div><Layers size={17} /></div>
+              <label className="builder-search"><Search size={15} /><input value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} placeholder="Search sections..." aria-label="Search sections" /></label>
+              <div className="builder-filters">
+                <button className={libraryGroup === "all" ? "active" : ""} onClick={() => setLibraryGroup("all")}>All</button>
+                {BLOCK_GROUPS.map(group => <button key={group.id} className={libraryGroup === group.id ? "active" : ""} onClick={() => setLibraryGroup(group.id)}>{group.label}</button>)}
+              </div>
+              <div className="builder-template-list">
+                {libraryTypes.map(([type, def]) => { const IconCmp = TYPE_ICONS[type] || Layers; return <button key={type} onClick={() => addBlock(type)} className="builder-template"><span className="builder-template-art"><IconCmp size={21}/><span><b>{def.label}</b><small>{def.hint}</small></span></span><span className="builder-template-name">{def.label} <Plus size={13}/></span></button>; })}
+                {!libraryTypes.length && <p className="builder-empty">No sections found.</p>}
+              </div>
+              <p className="builder-library-hint">Select a section to add it to your page</p>
+            </Card>
+            <Card pad="p-3" className="builder-sections-card">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Page sections</p>
                 <Btn size="sm" onClick={() => setAddOpen(true)}><Plus className="w-3 h-3" /> Add</Btn>
@@ -269,7 +304,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
                   const IconCmp = TYPE_ICONS[block.type] || Layers;
                   const active = block.id === selectedId;
                   return (
-                    <div key={block.id} className={`rounded-2xl border transition ${active ? "border-blue-400 bg-blue-50/60" : "border-slate-200 bg-white"}`}>
+                    <div key={block.id} draggable onDragStart={() => setDraggedId(block.id)} onDragEnd={() => setDraggedId(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); dropBefore(block.id); }} className={`rounded-2xl border transition ${active ? "border-blue-400 bg-blue-50/60" : "border-slate-200 bg-white"}`}>
                       <div className="flex items-center gap-1.5 p-2">
                         <GripVertical className="w-3.5 h-3.5 text-slate-300 shrink-0" />
                         <button onClick={() => setSelectedId(block.id)} className="flex items-center gap-1.5 min-w-0 flex-1 text-left">
@@ -285,19 +320,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
                         <button onClick={() => removeBlock(block.id)} aria-label="Delete" className="w-6 h-6 rounded-full bg-red-50 text-red-500 flex items-center justify-center shrink-0"><Trash2 className="w-3 h-3" /></button>
                       </div>
 
-                      {active && def && (
-                        <div className="px-3 pb-3 space-y-2.5 border-t border-blue-100 pt-2.5">
-                          <Field label="Section name"><TextInput value={block.label || ""} onChange={(e) => patchBlock(block.id, { label: e.target.value })} className="!py-1.5 !text-xs" /></Field>
-                          {def.fields.map((field) => (
-                            <BlockField
-                              key={field.key}
-                              field={field}
-                              value={block[field.key]}
-                              onChange={(value) => patchBlock(block.id, { [field.key]: value })}
-                            />
-                          ))}
-                        </div>
-                      )}
+
                     </div>
                   );
                 })}
@@ -310,6 +333,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
                 )}
               </div>
             </Card>
+            </div>
           )}
 
           {tab === "theme" && (
@@ -399,10 +423,10 @@ export function BuilderPanel({ db, notify, partners = [] }) {
         </div>
 
         {/* canvas */}
-        <div className="lg:col-span-8">
+        <div className="builder-canvas-column">
           <div className="flex items-center justify-between mb-2">
             <div className="flex gap-1.5">
-              {[{ id: "desktop", icon: Monitor }, { id: "mobile", icon: Smartphone }].map(({ id, icon: Icon }) => (
+              {[{ id: "desktop", icon: Monitor }, { id: "tablet", icon: LayoutGrid }, { id: "mobile", icon: Smartphone }].map(({ id, icon: Icon }) => (
                 <button key={id} onClick={() => setDevice(id)} aria-label={id} className={`w-9 h-9 rounded-full flex items-center justify-center ${device === id ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-500"}`}><Icon className="w-4 h-4" /></button>
               ))}
             </div>
@@ -413,7 +437,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
             className="mx-auto transition-all"
             style={{
               ...themeVars(draft.theme),
-              width: device === "mobile" ? 380 : "100%",
+              width: device === "mobile" ? 380 : device === "tablet" ? 768 : "100%",
               maxWidth: "100%",
               background: "var(--bb-canvas)",
               borderRadius: 24,
@@ -450,6 +474,17 @@ export function BuilderPanel({ db, notify, partners = [] }) {
             <p className="text-center text-[11px] font-bold mt-5" style={{ color: "var(--bb-muted)" }}>{draft.footer?.text} • {draft.footer?.sub}</p>
           </div>
         </div>
+        <aside className="builder-inspector" aria-label="Section settings">
+          <div className="builder-inspector-tabs"><button className={tab === "blocks" ? "active" : ""} onClick={() => setTab("blocks")}><Layers size={15}/> Content</button><button className={tab === "theme" ? "active" : ""} onClick={() => setTab("theme")}><Palette size={15}/> Style</button><button aria-label="Advanced settings" className={tab === "seo" ? "active" : ""} onClick={() => setTab("seo")}><Globe size={15}/> Advanced</button></div>
+          {selectedBlock && selectedDef ? <div className="builder-inspector-body">
+            <div className="builder-inspector-title"><div><span>SECTION SETTINGS</span><h3>{selectedBlock.label || selectedDef.label}</h3></div><button aria-label="Close section settings" onClick={() => setSelectedId(null)}>×</button></div>
+            <p className="builder-inspector-description">Customize this section and see your changes on the canvas.</p>
+            <div className="space-y-3">
+              <Field label="Section name"><TextInput value={selectedBlock.label || ""} onChange={(e) => patchBlock(selectedBlock.id, { label: e.target.value })} /></Field>
+              {selectedDef.fields.map((field) => <BlockField key={field.key} field={field} value={selectedBlock[field.key]} onChange={(value) => patchBlock(selectedBlock.id, { [field.key]: value })} />)}
+            </div>
+          </div> : <div className="builder-inspector-empty"><Sparkles size={24}/><h3>Select a section</h3><p>Choose a section on the canvas to edit its content.</p></div>}
+        </aside>
       </div>
 
       {/* add section sheet */}
