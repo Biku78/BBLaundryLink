@@ -11,6 +11,7 @@ export const api = createApi({
     },
   }),
   endpoints: (builder) => ({
+    getPartners: builder.query({ query: () => "partners" }),
     getHealth: builder.query({
       query: () => "health",
     }),
@@ -27,4 +28,4 @@ export const api = createApi({
   }),
 });
 
-export const { useGetHealthQuery, useLoginMutation, useRegisterMutation } = api;
+export const { useGetPartnersQuery, useGetHealthQuery, useLoginMutation, useRegisterMutation } = api;

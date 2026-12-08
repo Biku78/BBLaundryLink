@@ -1,0 +1,23 @@
+CREATE TABLE partners (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    seed_key VARCHAR(64) NOT NULL UNIQUE,
+    name VARCHAR(150) NOT NULL,
+    area VARCHAR(150) NOT NULL,
+    rating DECIMAL(3,1) NOT NULL DEFAULT 0,
+    reviews INT UNSIGNED NOT NULL DEFAULT 0,
+    price DECIMAL(10,2) NOT NULL,
+    mrp DECIMAL(10,2) NOT NULL,
+    distance_km DECIMAL(6,1) NOT NULL,
+    time_minutes INT UNSIGNED NOT NULL,
+    image VARCHAR(255) NOT NULL,
+    tag VARCHAR(100) NOT NULL,
+    offer VARCHAR(150) NOT NULL,
+    color VARCHAR(100) NOT NULL
+);
+CREATE TABLE partner_services (
+    partner_id BIGINT UNSIGNED NOT NULL,
+    service VARCHAR(100) NOT NULL,
+    rate DECIMAL(10,2) NOT NULL,
+    PRIMARY KEY (partner_id, service),
+    FOREIGN KEY (partner_id) REFERENCES partners(id) ON DELETE CASCADE
+);
