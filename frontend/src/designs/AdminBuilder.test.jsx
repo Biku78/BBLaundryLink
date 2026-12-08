@@ -98,6 +98,19 @@ describe("builder panel", () => {
     expect(preview.querySelectorAll("[data-block-anchor]")).toHaveLength(1);
   });
 
+  it("keeps section controls focused and restores selection after discarding a new section", async () => {
+    await openBuilder();
+    expect(screen.getAllByRole("button", { name: "Toggle visibility" })).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: "Sections library" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Explore section library" }));
+    const library = screen.getByRole("region", { name: "Sections library" });
+    fireEvent.change(within(library).getByLabelText("Search sections"), { target: { value: "newsletter" } });
+    fireEvent.click(within(library).getByRole("button", { name: /Newsletter signup/i }));
+    expect(screen.queryByRole("region", { name: "Sections library" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(screen.getByLabelText("Choose section").value).toBe(getSnapshot().design.blocks[0].id);
+  });
+
   it("shows a selected hidden section in the editor without publishing it", async () => {
     await openBuilder();
     const preview = screen.getByRole("region", { name: "Page preview" });
@@ -109,6 +122,7 @@ describe("builder panel", () => {
 
   it("filters the library and adds a section to the draft", async () => {
     await openBuilder();
+    fireEvent.click(screen.getByRole("button", { name: "Explore section library" }));
     const library = screen.getByRole("region", { name: "Sections library" });
     fireEvent.change(within(library).getByLabelText("Search sections"), { target: { value: "newsletter" } });
     expect(within(library).queryByText("Hero bento (full)")).toBeNull();
