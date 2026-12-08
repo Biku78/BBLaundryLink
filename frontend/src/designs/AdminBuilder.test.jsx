@@ -82,20 +82,15 @@ describe("builder panel", () => {
     expect(screen.getAllByText("Hero bento").length).toBeGreaterThan(0);
   });
 
-  it("focuses the selected section and offers a full page preview", async () => {
+  it("navigates between sections without embedding a page preview", async () => {
     await openBuilder();
-    const preview = screen.getByRole("region", { name: "Page preview" });
-    expect(preview.querySelectorAll("[data-block-anchor]")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Section focus" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("region", { name: "Page preview" })).toBeNull();
     const picker = screen.getByLabelText("Choose section");
     const first = picker.value;
     fireEvent.click(screen.getByRole("button", { name: "Next section" }));
     expect(picker.value).not.toBe(first);
-    expect(preview.querySelectorAll("[data-block-anchor]")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Full page" }));
-    expect(preview.querySelectorAll("[data-block-anchor]")).toHaveLength(getSnapshot().design.blocks.length);
     fireEvent.change(picker, { target: { value: first } });
-    expect(preview.querySelectorAll("[data-block-anchor]")).toHaveLength(1);
+    expect(picker.value).toBe(first);
   });
 
   it("keeps section controls focused and restores selection after discarding a new section", async () => {
@@ -111,13 +106,24 @@ describe("builder panel", () => {
     expect(screen.getByLabelText("Choose section").value).toBe(getSnapshot().design.blocks[0].id);
   });
 
-  it("shows a selected hidden section in the editor without publishing it", async () => {
+  it("shows hidden status without publishing the change", async () => {
     await openBuilder();
-    const preview = screen.getByRole("region", { name: "Page preview" });
-    fireEvent.click(screen.getAllByRole("button", { name: /Toggle visibility/i })[0]);
-    expect(preview.querySelectorAll("[data-block-anchor]")).toHaveLength(1);
-    expect(within(preview).getByText("Hidden")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Toggle visibility" }));
+    expect(screen.getByRole("complementary", { name: "Section settings" }).textContent).toContain("Hidden from page");
     expect(getSnapshot().design.blocks[0].enabled).toBe(true);
+  });
+
+  it("searches settings and restores a saved section", async () => {
+    await openBuilder();
+    const inspector = screen.getByRole("complementary", { name: "Section settings" });
+    const name = within(inspector).getByLabelText("Section name");
+    const original = name.value;
+    fireEvent.change(name, { target: { value: "A new name" } });
+    fireEvent.click(within(inspector).getByRole("button", { name: "Restore section" }));
+    expect(within(inspector).getByLabelText("Section name").value).toBe(original);
+    fireEvent.change(within(inspector).getByLabelText("Search section settings"), { target: { value: "no such setting" } });
+    expect(within(inspector).getByText(/No settings found/)).toBeTruthy();
+    expect(within(inspector).queryByLabelText("Section name")).toBeNull();
   });
 
   it("filters the library and adds a section to the draft", async () => {
@@ -175,6 +181,18 @@ describe("builder panel", () => {
     fireEvent.click(await screen.findByText("Sunset"));
     fireEvent.click(screen.getAllByRole("button", { name: /^Publish$/ })[0]);
     expect(getSnapshot().design.theme.primary).toBe("#EA580C");
+  });
+
+  it("can undo and redo changes to SEO settings", async () => {
+    await openBuilder();
+    fireEvent.click(screen.getByRole("button", { name: /SEO/i }));
+    const title = screen.getByLabelText(/Browser tab title/i);
+    const original = title.value;
+    fireEvent.change(title, { target: { value: "Updated page title" } });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(title.value).toBe(original);
+    fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+    expect(title.value).toBe("Updated page title");
   });
 
   it("saves SEO metadata", async () => {
