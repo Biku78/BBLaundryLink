@@ -128,7 +128,7 @@ export default function AdminDashboard() {
   }[activeTab];
 
   return (
-    <div className="min-h-screen bg-[#EEF6FF] overflow-x-hidden pb-32">
+    <div className={`min-h-screen bg-[#EEF6FF] overflow-x-hidden pb-32 ${activeTab === "cms" ? "admin-builder-container" : ""}`}>
       {/* Background decor — same language as the customer view */}
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute inset-0 dot-grid opacity-60" />
@@ -251,7 +251,7 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="relative z-10 max-w-7xl mx-auto px-3 sm:px-4 pt-[118px] sm:pt-[128px]">
+      <main id="main-content" tabIndex={-1} className={`relative z-10 max-w-7xl mx-auto px-3 sm:px-4 pt-[118px] sm:pt-[128px] ${activeTab === "cms" ? "admin-builder-main" : ""}`}>
         {/* Compact panel switcher for tablet / mobile */}
         <div className="lg:hidden mb-3 -mx-1 px-1 overflow-x-auto no-scrollbar">
           <div className="flex gap-1.5 w-max">
@@ -278,7 +278,7 @@ export default function AdminDashboard() {
           </motion.div>
         </AnimatePresence>
 
-        <p className="text-center text-[11px] font-semibold text-slate-400 mt-6 px-4">
+        <p className={`text-center text-[11px] font-semibold text-slate-400 mt-6 px-4 ${activeTab === "cms" ? "builder-admin-note" : ""}`}>
           Admin console · sample data stored in this browser · approvals, pricing and payouts are simulated until the admin API is connected
         </p>
       </main>

@@ -82,6 +82,31 @@ describe("builder panel", () => {
     expect(screen.getAllByText("Hero bento").length).toBeGreaterThan(0);
   });
 
+  it("focuses the selected section and offers a full page preview", async () => {
+    await openBuilder();
+    const preview = screen.getByRole("region", { name: "Page preview" });
+    expect(preview.querySelectorAll("[data-block-anchor]")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Section focus" }).getAttribute("aria-pressed")).toBe("true");
+    const picker = screen.getByLabelText("Choose section");
+    const first = picker.value;
+    fireEvent.click(screen.getByRole("button", { name: "Next section" }));
+    expect(picker.value).not.toBe(first);
+    expect(preview.querySelectorAll("[data-block-anchor]")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Full page" }));
+    expect(preview.querySelectorAll("[data-block-anchor]")).toHaveLength(getSnapshot().design.blocks.length);
+    fireEvent.change(picker, { target: { value: first } });
+    expect(preview.querySelectorAll("[data-block-anchor]")).toHaveLength(1);
+  });
+
+  it("shows a selected hidden section in the editor without publishing it", async () => {
+    await openBuilder();
+    const preview = screen.getByRole("region", { name: "Page preview" });
+    fireEvent.click(screen.getAllByRole("button", { name: /Toggle visibility/i })[0]);
+    expect(preview.querySelectorAll("[data-block-anchor]")).toHaveLength(1);
+    expect(within(preview).getByText("Hidden")).toBeTruthy();
+    expect(getSnapshot().design.blocks[0].enabled).toBe(true);
+  });
+
   it("filters the library and adds a section to the draft", async () => {
     await openBuilder();
     const library = screen.getByRole("region", { name: "Sections library" });
