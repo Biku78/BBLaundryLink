@@ -6,6 +6,29 @@
   height: 33px;
   object-fit: contain;
 }
+/* The logo must never wash out against the page wash or a scrolled background. */
+.provided-design .fresh-pass-logo-plate {
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+.provided-design .fresh-pass-topbar.scrolled .fresh-pass-logo-plate {
+  box-shadow: 0 10px 30px rgba(37, 99, 235, 0.18);
+}
+.provided-design .fresh-pass-topbar {
+  position: sticky;
+  top: 8px;
+  z-index: 30;
+  padding: 6px;
+  border-radius: 999px;
+  transition: background 0.25s ease, box-shadow 0.25s ease, backdrop-filter 0.25s ease;
+}
+.provided-design .fresh-pass-topbar.scrolled {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.10);
+}
 .provided-design .fresh-pass [inert] {
   pointer-events: none;
 }

@@ -1,0 +1,234 @@
+{
+  "blocks": [
+    {
+      "id": "blk-hero",
+      "type": "heroBento",
+      "label": "Hero bento",
+      "enabled": true,
+      "badge1": "👋 Welcome Back",
+      "badge2": "Verified User",
+      "line1": "{name} ✦",
+      "line2": "Your Clothes...",
+      "line3": "Our Priority!",
+      "subtitle": "Find the best laundry near you in {city}. Clean • Fresh • On Time — pickup from your doorstep in 30 minutes.",
+      "searchPlaceholder": "Search laundry services...",
+      "searchCta": "Search",
+      "image": "/images/landing-fresh.webp",
+      "imageBadge": "Freshness in Every Wash",
+      "floatingOfferTitle": "10% OFF",
+      "floatingOfferCode": "WELCOME10",
+      "showSearch": true,
+      "showStats": true,
+      "statsUsers": "12k+ Happy Users",
+      "statsRating": "4.8 Rating",
+      "statsPickup": "30 Min Pickup",
+      "statsDelivery": "Express delivery",
+      "imageRating": "4.8"
+    },
+    {
+      "id": "blk-marquee",
+      "type": "marquee",
+      "label": "Scrolling ticker",
+      "enabled": true,
+      "items": [
+        "✦ 100% Secure & Trusted",
+        "✦ 24/7 Support",
+        "✦ Free Pickup in {city}",
+        "✦ Fresh Clothes, Happier You",
+        "✦ 120+ Verified Partners",
+        "✦ Express 30 Min Delivery"
+      ]
+    },
+    {
+      "id": "blk-categories",
+      "type": "categories",
+      "label": "Service categories",
+      "enabled": true,
+      "title": "What do you need today?",
+      "items": [
+        {
+          "label": "Wash & Fold",
+          "price": "From ₹45/kg",
+          "tone": "blue"
+        },
+        {
+          "label": "Ironing",
+          "price": "From ₹20/pc",
+          "tone": "orange"
+        },
+        {
+          "label": "Dry Cleaning",
+          "price": "From ₹100/kg",
+          "tone": "sky"
+        },
+        {
+          "label": "Shoe Care",
+          "price": "From ₹149/pair",
+          "tone": "emerald"
+        }
+      ]
+    },
+    {
+      "id": "blk-partners",
+      "type": "partners",
+      "label": "Partner spotlight",
+      "enabled": true,
+      "title": "Top laundry partners near you",
+      "highlight": "in {city}",
+      "limit": 4,
+      "showOffers": true
+    },
+    {
+      "id": "blk-how",
+      "type": "howItWorks",
+      "label": "How it works",
+      "enabled": true,
+      "title": "How it works",
+      "highlight": "— 3 Simple Steps",
+      "steps": [
+        {
+          "n": "01",
+          "title": "Book in 30 Seconds",
+          "text": "Choose your laundry partner & service. Pay online or via wallet.",
+          "tone": "blue"
+        },
+        {
+          "n": "02",
+          "title": "We Pickup at Doorstep",
+          "text": "Our delivery partner picks up your clothes from home. Free pickup!",
+          "tone": "orange"
+        },
+        {
+          "n": "03",
+          "title": "Fresh Delivery in 24 hrs",
+          "text": "Clean, pressed & packed fresh. Delivered to your door, on time.",
+          "tone": "emerald"
+        }
+      ]
+    },
+    {
+      "id": "blk-offers",
+      "type": "offers",
+      "label": "Offer cards",
+      "enabled": true,
+      "title": "Offers & Deals for You",
+      "items": [
+        {
+          "code": "WELCOME10",
+          "title": "10% OFF First Order",
+          "text": "Up to ₹150 off • Min ₹299",
+          "tone": "orange"
+        },
+        {
+          "code": "FREEPICKUP",
+          "title": "Free Pickup & Delivery",
+          "text": "On all orders above ₹199",
+          "tone": "blue"
+        },
+        {
+          "code": "WASH3GET1",
+          "title": "Buy 3kg Get 1kg Free",
+          "text": "Every Monday • {city}",
+          "tone": "violet"
+        }
+      ]
+    },
+    {
+      "id": "blk-trust",
+      "type": "trust",
+      "label": "Trust strip",
+      "enabled": true,
+      "items": [
+        {
+          "title": "100% Secure",
+          "text": "& Trusted",
+          "icon": "shield",
+          "tone": "blue"
+        },
+        {
+          "title": "Trusted",
+          "text": "Partners",
+          "icon": "badge",
+          "tone": "indigo"
+        },
+        {
+          "title": "24/7",
+          "text": "Support",
+          "icon": "headset",
+          "tone": "orange"
+        },
+        {
+          "title": "Fresh Clothes,",
+          "text": "Happier You",
+          "icon": "heart",
+          "tone": "rose"
+        }
+      ]
+    }
+  ],
+  "theme": {
+    "primary": "#2563EB",
+    "primaryDark": "#1D4ED8",
+    "accent": "#F97316",
+    "canvas": "#EEF6FF",
+    "surface": "#FFFFFF",
+    "text": "#0F172A",
+    "muted": "#64748B",
+    "radius": 28,
+    "density": "comfortable",
+    "fontDisplay": "Outfit",
+    "fontBody": "'Plus Jakarta Sans'"
+  },
+  "seo": {
+    "title": "BB LaundryLink — Find. Compare. Book.",
+    "description": "Find and compare laundry services in Bhubaneswar. Discover local partners for wash and fold, ironing, dry cleaning, and home pickup.",
+    "ogImage": "/images/landing-fresh.webp",
+    "keywords": "laundry bhubaneswar, wash and fold, dry cleaning, ironing, laundry pickup",
+    "favicon": "/favicon.svg",
+    "twitterHandle": "@bbll",
+    "noIndex": false
+  },
+  "footer": {
+    "text": "BB LaundryLink — Your Laundry, Our Care ❤️",
+    "sub": "Made for Smart City Bhubaneswar",
+    "links": [
+      {
+        "label": "Privacy",
+        "to": "/privacy"
+      },
+      {
+        "label": "Terms",
+        "to": "/terms"
+      },
+      {
+        "label": "Support",
+        "to": "/support"
+      }
+    ],
+    "showLinks": true
+  },
+  "nav": {
+    "items": [
+      {
+        "label": "Home",
+        "to": "home"
+      },
+      {
+        "label": "Partners",
+        "to": "partners"
+      },
+      {
+        "label": "How it Works",
+        "to": "how-it-works"
+      },
+      {
+        "label": "Offers",
+        "to": "offers"
+      }
+    ],
+    "showLocation": true,
+    "showBell": true,
+    "ctaLabel": "Book Now"
+  },
+  "publishedAt": null
+}

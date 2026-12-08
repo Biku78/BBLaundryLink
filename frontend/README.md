@@ -40,7 +40,7 @@ const [login, { isLoading: isLoggingIn }] = useLoginMutation()
 
 The homepage Login link opens `/login`, styled from the supplied reference. The form submits `{ email, password }` with `useLoginMutation`, handles loading and errors, stores the successful `{ token, user }` response in Redux, and redirects to `/dashboard`. The dashboard profile shows the user's details and Logout. Subsequent API requests receive a Bearer token; logout clears credentials and the API cache.
 
-Tokens remain in memory only: refresh requires login again. **Remember email** saves only the email address, never the password or token. The backend currently accepts email (not mobile), so the form uses an email field. Google, OTP, partner sign-in, and password reset are not implemented by the backend; those controls show explicit availability notices rather than pretending to authenticate. Customer registration is available at `/register` using `useRegisterMutation` and `POST /api/register`. Laundry cards remain sample data because there is no partner endpoint yet.
+Tokens remain in memory only: refresh requires login again. **Remember email** saves only the email address, never the password or token. The backend currently accepts email (not mobile), so the form uses an email field. Google, OTP, partner sign-in, and password reset are not implemented by the backend; those controls show explicit availability notices rather than pretending to authenticate. Customer registration is available at `/register` using `useRegisterMutation` and `POST /api/register`. Laundry cards and calculator rates are loaded from `GET /api/partners`; the default database records are illustrative sample data, not verified partners.
 
 For a live login test, configure MySQL (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`) and `JWT_SECRET` for the Go backend, apply its migration and create/seed an account with a bcrypt password. Start the backend on port 6060, then submit that account's email/password at `/login`. The backend's declared Go toolchain and dependencies must be installed. API tests use mocked HTTP responses, not a live database.
 
@@ -52,8 +52,8 @@ Production hosting must serve the app's `index.html` for client-side routes (SPA
 
 The uploaded source designs are integrated directly, rather than approximated from screenshots:
 
-- `src/designs/MarketplaceDesign.tsx`: supplied `App-2.tsx`, used for `/`.
-- `src/designs/CustomerDesign.tsx`: supplied `App.tsx`, used for `/dashboard` and public `/dashboard/preview`.
+- `src/pages/HomePage.jsx`: public homepage rendered from the database-backed page builder.
+- `src/designs/CustomerDesign.jsx`: supplied `App.tsx`, used for `/dashboard` and public `/dashboard/preview`.
 - The existing `/images/logo.webp` is unchanged and used in both headers.
 - Login and Register buttons open the real auth routes. Protected dashboard access, Redux/RTK Query authentication, account name/email (including backend capitalized fields), and actual logout are retained.
 - External photo URLs have been replaced with bundled WebP assets; neutral illustrative avatars avoid broken remote profile photos.
@@ -67,7 +67,7 @@ Bootstrap remains in place for auth and other existing pages. The supplied desig
 
 ## Unified customer access — supplied Fresh Pass design
 
-`src/designs/FreshPass.tsx` integrates the uploaded `Auth.tsx`: a single 3D clothing-care-label card with Login on the front and Register on the back. The supplied stitched border, tag hole, barcode, care symbols, photography panels, and flip controls are retained. The unchanged original logo and bundled local photos replace missing reference image paths. `AccountPage.jsx` handles `/login` and `/register`, redirects authenticated users, and connects card modes with the routes.
+`src/designs/FreshPass.jsx` integrates the uploaded `Auth.tsx`: a single 3D clothing-care-label card with Login on the front and Register on the back. The supplied stitched border, tag hole, barcode, care symbols, photography panels, and flip controls are retained. The unchanged original logo and bundled local photos replace missing reference image paths. `AccountPage.jsx` handles `/login` and `/register`, redirects authenticated users, and connects card modes with the routes.
 
 Login/register use the existing Redux/RTK Query endpoints. Successful registration flips to Login and prefills the new email; it does not bypass login. A confirmation-password field replaces the unsupported referral field to match backend validation. City is a display preference only and is not sent to the existing registration endpoint. Google, OTP and password-reset controls explain their unavailable status rather than faking authentication or sending codes. All sample offers are labeled as previews.
 
