@@ -13,7 +13,7 @@ export const BLOCK_TYPES = {
       searchPlaceholder: "Search laundry services...", searchCta: "Search",
       image: "/images/landing-fresh.webp", imageBadge: "Freshness in Every Wash",
       floatingOfferTitle: "10% OFF", floatingOfferCode: "WELCOME10",
-      showSearch: true, showStats: true, statsUsers: "12k+ Happy Users", statsRating: "4.8 Rating", statsPickup: "30 Min Pickup", statsDelivery: "Express delivery", imageRating: "4.8",
+      showSearch: true, showStats: true,
     }),
     fields: [
       { key: "badge1", label: "Badge 1", type: "text" },
@@ -30,11 +30,6 @@ export const BLOCK_TYPES = {
       { key: "floatingOfferCode", label: "Floating offer code", type: "text" },
       { key: "showSearch", label: "Show search bar", type: "toggle" },
       { key: "showStats", label: "Show stats row", type: "toggle" },
-      { key: "statsUsers", label: "Users statistic", type: "text" },
-      { key: "statsRating", label: "Rating statistic", type: "text" },
-      { key: "statsPickup", label: "Pickup statistic", type: "text" },
-      { key: "statsDelivery", label: "Delivery statistic", type: "text" },
-      { key: "imageRating", label: "Image rating", type: "text" },
     ],
   },
 
