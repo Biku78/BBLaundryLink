@@ -140,7 +140,7 @@ function CanvasBlock({ block, selected, onSelect, children }) {
 }
 
 /* ------------------------------------------------------------- the panel */
-export function BuilderPanel({ db, notify, partners = [], onPublish, onReset, isPublishing = false }) {
+export function BuilderPanel({ db, notify, partners = [] }) {
   const design = db.design;
   const [draft, setDraft] = useState(design);
   const [selectedId, setSelectedId] = useState(design.blocks?.[0]?.id || null);
@@ -213,14 +213,7 @@ export function BuilderPanel({ db, notify, partners = [], onPublish, onReset, is
     notify(`${THEME_PRESETS[key].label} palette applied`);
   };
 
-  const publish = async () => {
-    if (onPublish) {
-      try { await onPublish(draft); notify("Published — the live home page updated"); }
-      catch (error) { notify(error?.data?.message || "Could not publish. Please try again."); }
-      return;
-    }
-    adminActions.saveDesign(draft); notify("Published — the live home page updated");
-  };
+  const publish = () => { adminActions.saveDesign(draft); notify("Published — the live home page updated"); };
   const discard = () => { setDraft(design); setHistory([]); setFuture([]); notify("Draft discarded"); };
 
   const vars = { city: "Bhubaneswar", name: "Ritika" };
@@ -240,15 +233,15 @@ export function BuilderPanel({ db, notify, partners = [], onPublish, onReset, is
             <button onClick={undo} disabled={!history.length} aria-label="Undo" className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center disabled:opacity-30"><Undo2 className="w-4 h-4" /></button>
             <button onClick={redo} disabled={!future.length} aria-label="Redo" className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center disabled:opacity-30"><Redo2 className="w-4 h-4" /></button>
           </div>
-          <Btn size="sm" variant="ghost" onClick={() => { if (onReset) { setDraft(onReset()); notify("Default layout loaded as an unpublished draft"); } else { adminActions.resetDesign(); setDraft(adminActions.getDesign()); notify("Builder reset to the shipped layout"); } }}><RefreshCw className="w-3.5 h-3.5" /> Reset</Btn>
-          <Btn size="sm" onClick={publish} disabled={!dirty || isPublishing}><Save className="w-3.5 h-3.5" /> Publish</Btn>
+          <Btn size="sm" variant="ghost" onClick={() => { adminActions.resetDesign(); setDraft(adminActions.getDesign()); notify("Builder reset to the shipped layout"); }}><RefreshCw className="w-3.5 h-3.5" /> Reset</Btn>
+          <Btn size="sm" onClick={publish} disabled={!dirty}><Save className="w-3.5 h-3.5" /> Publish</Btn>
         </div>
         {dirty && (
           <div className="mt-3 flex flex-wrap items-center gap-2 p-2.5 rounded-2xl bg-amber-50 border border-amber-200">
             <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
             <p className="text-[11px] font-black text-amber-800 flex-1">Unpublished changes</p>
             <Btn size="sm" variant="ghost" onClick={discard}>Discard</Btn>
-            <Btn size="sm" variant="orange" onClick={publish} disabled={isPublishing}>Publish now</Btn>
+            <Btn size="sm" variant="orange" onClick={publish}>Publish now</Btn>
           </div>
         )}
       </Card>

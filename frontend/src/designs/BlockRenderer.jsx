@@ -61,14 +61,14 @@ export function Block({ block, vars, partners = [], onAction }) {
                       {[0, 1, 2].map((i) => <img key={i} src="/images/avatar-sample.webp" alt="" className="w-8 h-8 rounded-full border-2 object-cover" style={{ borderColor: "var(--bb-surface)" }} />)}
                     </div>
                     <div className="leading-tight">
-                      <p className="text-xs font-black" style={{ color: "var(--bb-text)" }}>{v(block.statsUsers)}</p>
-                      <p className="text-[11px] font-semibold flex items-center gap-1" style={{ color: "var(--bb-muted)" }}><Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {v(block.statsRating)}</p>
+                      <p className="text-xs font-black" style={{ color: "var(--bb-text)" }}>12k+ Happy Users</p>
+                      <p className="text-[11px] font-semibold flex items-center gap-1" style={{ color: "var(--bb-muted)" }}><Star className="w-3 h-3 fill-amber-400 text-amber-400" /> 4.8 Rating</p>
                     </div>
                   </div>
                   <div className="h-8 w-px" style={{ background: "var(--bb-primary-line)" }} />
                   <div className="leading-tight">
-                    <p className="text-sm font-black flex items-center gap-1" style={{ color: "var(--bb-text)" }}><Timer className="w-4 h-4" style={{ color: "var(--bb-primary)" }} /> {v(block.statsPickup)}</p>
-                    <p className="text-[11px] font-semibold" style={{ color: "var(--bb-muted)" }}>{v(block.statsDelivery)}</p>
+                    <p className="text-sm font-black flex items-center gap-1" style={{ color: "var(--bb-text)" }}><Timer className="w-4 h-4" style={{ color: "var(--bb-primary)" }} /> 30 Min Pickup</p>
+                    <p className="text-[11px] font-semibold" style={{ color: "var(--bb-muted)" }}>Express delivery</p>
                   </div>
                 </div>
               )}
@@ -82,7 +82,7 @@ export function Block({ block, vars, partners = [], onAction }) {
               <span className="glass rounded-full px-3 py-1.5 text-[11px] font-black flex items-center gap-1.5" style={{ color: "var(--bb-text)" }}>
                 <Sparkles className="w-3.5 h-3.5" style={{ color: "var(--bb-accent)" }} /> {v(block.imageBadge)}
               </span>
-              <span className="bg-white rounded-full px-2.5 py-1 text-[11px] font-black flex items-center gap-1 shadow text-slate-900"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {v(block.imageRating)}</span>
+              <span className="bg-white rounded-full px-2.5 py-1 text-[11px] font-black flex items-center gap-1 shadow text-slate-900"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> 4.8</span>
             </div>
             {block.floatingOfferTitle && (
               <div className="absolute bottom-4 left-4 glass rounded-2xl px-3 py-2 flex items-center gap-2">
@@ -256,7 +256,7 @@ export function Block({ block, vars, partners = [], onAction }) {
               <article key={p.id} className="overflow-hidden" style={{ background: "var(--bb-surface)", borderRadius: "var(--bb-radius)", boxShadow: `0 12px 34px var(--bb-primary-soft)` }}>
                 <div className="relative h-28">
                   <img src={p.img} alt="" className="w-full h-full object-cover" />
-                  {block.showOffers && <span className="absolute top-2 left-2 bg-white text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-full">{p.offer}</span>}
+                  {block.showOffers && <span className="absolute top-2 left-2 bg-white text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-full">{p.offer || "10% OFF"}</span>}
                 </div>
                 <div className="p-3">
                   <p className="font-black text-sm truncate" style={{ color: "var(--bb-text)" }}>{p.name}</p>

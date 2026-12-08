@@ -10,7 +10,7 @@ function App() {
   const { pathname } = useLocation()
   useEffect(() => {
     const titles = { '/': 'Find. Compare. Book.', '/login': 'Login', '/register': 'Create an account', '/dashboard': 'Dashboard', '/dashboard/preview': 'Dashboard preview', '/admin/preview': 'Admin console preview' }
-    if (pathname !== '/') document.title = `${titles[pathname] || 'Page not found'} | BB LaundryLink`
+    document.title = `${titles[pathname] || 'Page not found'} | BB LaundryLink`
     window.scrollTo(0, 0)
   }, [pathname])
   return (
