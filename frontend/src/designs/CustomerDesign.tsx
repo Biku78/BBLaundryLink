@@ -1,4 +1,4 @@
-import { samplePartners } from "../data/samplePartners";
+import { useGetPartnersQuery } from "../services/api";
 import { useSyncExternalStore } from "react";
 import { subscribe, getSnapshot } from "../services/adminApi";
 import { PageRenderer } from "./BlockRenderer";
@@ -20,13 +20,12 @@ import {
   CircleCheck, Store, Route, CalendarClock, BadgePercent
 } from "lucide-react";
 
-function priceFor(partner: { name: string; price: number }, service: string) {
-  const shop = samplePartners.find(item => item.name === partner.name);
-  return shop?.rates?.[service] ?? partner.price;
+function priceFor(partner: Partner, service: string) {
+  return partner.rates[service] ?? partner.price;
 }
 
 type Partner = {
-  id: number; name: string; area: string; rating: number; reviews: number;
+  rates: Record<string, number>; id: number; name: string; area: string; rating: number; reviews: number;
   price: number; mrp: number; distance: string; time: string; img: string;
   tag: string; services: string[]; offer: string; color: string;
 };
@@ -35,14 +34,7 @@ type Booking = {
   status: string; date: string; slot: string; img: string;
 };
 
-const PARTNERS: Partner[] = [
-  { id: 1, name: "FreshWash Laundry", area: "Patia, Bhubaneswar", rating: 4.7, reviews: 1240, price: 50, mrp: 70, distance: "1.2 km", time: "30 mins", img: "/images/bento-freshwash.webp", tag: "Most Loved", services: ["Wash & Fold", "Ironing"], offer: "10% OFF", color: "from-blue-600 to-sky-500" },
-  { id: 2, name: "CleanCare Laundry", area: "Kharavela Nagar, BBSR", rating: 4.6, reviews: 980, price: 60, mrp: 80, distance: "2.1 km", time: "40 mins", img: "/images/bento-cleancare.webp", tag: "Premium Care", services: ["Dry Cleaning", "Wash & Fold"], offer: "Free Pickup", color: "from-cyan-600 to-blue-600" },
-  { id: 3, name: "SmartWash Laundry", area: "IRC Village, BBSR", rating: 4.8, reviews: 2100, price: 45, mrp: 65, distance: "3.0 km", time: "50 mins", img: "/images/bento-smartwash.webp", tag: "Best Price", services: ["Wash & Fold", "Ironing", "Dry Cleaning"], offer: "₹45/kg only", color: "from-indigo-600 to-blue-500" },
-  { id: 4, name: "Suds & Shine Hub", area: "Saheed Nagar, BBSR", rating: 4.5, reviews: 760, price: 55, mrp: 75, distance: "1.8 km", time: "35 mins", img: "/images/bento-suds.webp", tag: "Express", services: ["Wash & Fold"], offer: "30 Min Express", color: "from-sky-500 to-cyan-400" },
-  { id: 5, name: "UrbanPress Studio", area: "Khandagiri, BBSR", rating: 4.9, reviews: 1890, price: 70, mrp: 99, distance: "4.2 km", time: "60 mins", img: "/images/bento-urbanpress.webp", tag: "Top Rated", services: ["Dry Cleaning", "Ironing"], offer: "Premium Finish", color: "from-blue-700 to-indigo-600" },
-  { id: 6, name: "EcoWash Hub", area: "Patia, Bhubaneswar", rating: 4.6, reviews: 640, price: 48, mrp: 68, distance: "2.5 km", time: "45 mins", img: "/images/landing-fresh.webp", tag: "Eco Friendly", services: ["Wash & Fold", "Shoe Care"], offer: "Eco Detergent", color: "from-emerald-500 to-teal-500" },
-];
+
 
 const CATEGORIES = [
   { id: "all", label: "All Services", icon: LayoutGrid, price: "From ₹45/kg", bg: "bg-slate-900 text-white" },
@@ -63,8 +55,8 @@ const NAV_ITEMS = [
 ];
 
 const INITIAL_BOOKINGS: Booking[] = [
-  { id: "BB-2841", partner: "SmartWash Laundry", service: "Wash & Fold • 4 kg", qty: 4, price: 180, status: "In Process", date: "Today, 12 May", slot: "Pickup 4:00 PM", img: PARTNERS[2].img },
-  { id: "BB-2790", partner: "FreshWash Laundry", service: "Dry Cleaning • 2 pcs", qty: 2, price: 320, status: "Ready", date: "Yesterday", slot: "Delivered 7:30 PM", img: PARTNERS[0].img },
+  { id: "BB-2841", partner: "SmartWash Laundry", service: "Wash & Fold • 4 kg", qty: 4, price: 180, status: "In Process", date: "Today, 12 May", slot: "Pickup 4:00 PM", img: "/images/bento-smartwash.webp" },
+  { id: "BB-2790", partner: "FreshWash Laundry", service: "Dry Cleaning • 2 pcs", qty: 2, price: 320, status: "Ready", date: "Yesterday", slot: "Delivered 7:30 PM", img: "/images/bento-freshwash.webp" },
 ];
 
 // Home-page copy comes from the admin CMS (Settings → Home page CMS).
@@ -98,9 +90,9 @@ const TONE_BG: Record<string, string> = {
 };
 
 export default function App() {
+  const { data: PARTNERS = [], isLoading: partnersLoading, isError: partnersError } = useGetPartnersQuery();
   const content = useSiteContent();
   const design = useSiteDesign();
-  const pageVars = { city: location, name: user?.name || "Guest" };
   const hasBlocks = (design?.blocks || []).some((b) => b.enabled !== false);
   const account = useSelector((state: any) => state.auth.user);
   const user = account ? { name: account.Name || account.name, email: account.Email || account.email } : null;
@@ -111,9 +103,10 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [cat, setCat] = useState("all");
   const [location, setLocation] = useState("Bhubaneswar");
+  const pageVars = { city: location, name: user?.name || "Guest" };
   const [locOpen, setLocOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [favs, setFavs] = useState<number[]>([1, 3]);
+  const [favs, setFavs] = useState<number[]>([]);
   const [bookings, setBookings] = useState<Booking[]>(INITIAL_BOOKINGS);
   const [selected, setSelected] = useState<Partner | null>(null);
   const [qty, setQty] = useState(3);
@@ -144,9 +137,12 @@ export default function App() {
       if (cat === "wash") return p.services.some(s => s.includes("Wash"));
       if (cat === "ironing") return p.services.some(s => s.includes("Iron"));
       if (cat === "dry") return p.services.some(s => s.includes("Dry"));
-      return true;
+      if (cat === "shoe") return p.services.includes("Shoe Care");
+      if (cat === "pickup") return p.services.includes("Pickup & Delivery");
+      if (cat === "premium") return p.services.includes("Premium Care");
+      return false;
     });
-  }, [search, cat]);
+  }, [search, cat, PARTNERS]);
 
   const totalPrice = selected ? Math.round(priceFor(selected, service) * qty * (coupon ? 0.9 : 1)) : 0;
 
@@ -259,6 +255,8 @@ export default function App() {
                   <p className="text-center text-sm font-bold text-slate-400 py-10">No home page sections published yet.</p>
                 )}
               </div>
+              {partnersLoading && <p>Loading partners…</p>}
+              {partnersError && <p role="alert">Unable to load partners. Please try again later.</p>}
               <p className="text-center mt-6 text-xs font-bold text-slate-400">{design?.footer?.text || content?.footer?.text} • {design?.footer?.sub || content?.footer?.sub}</p>
             </motion.div>
           )}

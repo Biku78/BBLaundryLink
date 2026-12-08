@@ -11,6 +11,10 @@ func DatabaseSeeder() error {
 		return fmt.Errorf("user seeder failed: %w", err)
 	}
 
+	if err := PartnerSeeder(); err != nil {
+		return fmt.Errorf("partner seeder failed: %w", err)
+	}
+
 	// Laundry seeder
 	// if err := LaundrySeeder(); err != nil {
 	//     return fmt.Errorf("laundry seeder failed: %w", err)

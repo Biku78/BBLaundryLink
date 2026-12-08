@@ -1,5 +1,5 @@
-import { estimateLaundry } from "../utils/estimateLaundry";
-import { samplePartners } from "../data/samplePartners";
+import { estimateLaundry, pricingServices } from "../utils/estimateLaundry";
+import { useGetPartnersQuery } from "../services/api";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -21,22 +21,14 @@ import {
             Bento stats + Marquee testimonials + Phone mockup
    ============================================================ */
 
-function priceFor(partner: { name: string; price: number }, service: string) {
-  const shop = samplePartners.find(item => item.name === partner.name);
-  return shop?.rates?.[service] ?? partner.price;
+function priceFor(partner: Partner, service: string) {
+  return partner.rates[service] ?? partner.price;
 }
 
-type Partner = { id:number; name:string; area:string; rating:number; reviews:number; price:number; mrp:number; distance:string; time:string; img:string; tag:string; services:string[]; offer:string; color:string; };
+type Partner = { rates: Record<string, number>; id:number; name:string; area:string; rating:number; reviews:number; price:number; mrp:number; distance:string; time:string; img:string; tag:string; services:string[]; offer:string; color:string; };
 type Booking = { id:string; partner:string; service:string; qty:number; price:number; status:string; date:string; slot:string; img:string; };
 
-const PARTNERS: Partner[] = [
-  { id:1, name:"FreshWash Laundry", area:"Patia, Bhubaneswar", rating:4.6, reviews:1240, price:50, mrp:70, distance:"1.2 km", time:"30 mins", img:"/images/bento-freshwash.webp", tag:"Most Loved", services:["Wash & Fold","Ironing"], offer:"10% OFF", color:"from-blue-600 to-sky-500" },
-  { id:2, name:"CleanCare Laundry", area:"Kharavela Nagar, BBSR", rating:4.5, reviews:980, price:60, mrp:80, distance:"2.1 km", time:"40 mins", img:"/images/bento-cleancare.webp", tag:"Premium Care", services:["Dry Cleaning","Wash & Fold"], offer:"Free Pickup", color:"from-cyan-600 to-blue-600" },
-  { id:3, name:"SmartWash Laundry", area:"IRC Village, BBSR", rating:4.7, reviews:2100, price:45, mrp:65, distance:"3.0 km", time:"50 mins", img:"/images/bento-smartwash.webp", tag:"Best Price", services:["Wash & Fold","Ironing","Dry Cleaning"], offer:"₹45/kg only", color:"from-indigo-600 to-blue-500" },
-  { id:4, name:"Suds & Shine Hub", area:"Saheed Nagar, BBSR", rating:4.5, reviews:760, price:55, mrp:75, distance:"1.8 km", time:"35 mins", img:"/images/bento-suds.webp", tag:"Express", services:["Wash & Fold"], offer:"30 Min Express", color:"from-sky-500 to-cyan-400" },
-  { id:5, name:"UrbanPress Studio", area:"Khandagiri, BBSR", rating:4.9, reviews:1890, price:70, mrp:99, distance:"4.2 km", time:"60 mins", img:"/images/bento-urbanpress.webp", tag:"Top Rated", services:["Dry Cleaning","Ironing"], offer:"Premium Finish", color:"from-blue-700 to-indigo-600" },
-  { id:6, name:"EcoWash Hub", area:"Patia, Bhubaneswar", rating:4.6, reviews:640, price:48, mrp:68, distance:"2.5 km", time:"45 mins", img:"/images/landing-fresh.webp", tag:"Eco Friendly", services:["Wash & Fold","Shoe Care"], offer:"Eco Detergent", color:"from-emerald-500 to-teal-500" },
-];
+
 
 const SERVICES = [
   { id:"wash", label:"Wash & Fold", price:"₹45/kg", desc:"Everyday clothes washed, dried & neatly folded. Perfect for daily wear.", img:"/images/landing-fresh.webp", icon:WashingMachine, grad:"from-blue-600" },
@@ -64,13 +56,14 @@ const FAQS = [
 const ROTATING = ["Effortless.","Fresh.","On Time.","Happier."];
 
 export default function App(){
+  const { data: PARTNERS = [], isLoading: partnersLoading, isError: partnersError } = useGetPartnersQuery();
   const navigate = useNavigate();
   const setMode = (_mode: string) => navigate("/dashboard");
   const [dashTab, setDashTab] = useState<"home"|"bookings"|"track"|"wallet"|"profile">("home");
   const [search, setSearch] = useState("");
   const [area, setArea] = useState("Bhubaneswar");
   const [sort, setSort] = useState("nearest");
-  const [compare, setCompare] = useState<number[]>([1,3]);
+  const [compare, setCompare] = useState<number[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [selected, setSelected] = useState<Partner|null>(null);
   const [qty, setQty] = useState(3);
@@ -78,10 +71,10 @@ export default function App(){
   const [slot, setSlot] = useState("Today • 4 PM");
   const [coupon, setCoupon] = useState(true);
   const [toast, setToast] = useState("");
-  const [favs, setFavs] = useState<number[]>([1,3]);
+  const [favs, setFavs] = useState<number[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([
-    { id:"BB-2841", partner:"SmartWash Laundry", service:"Wash & Fold • 4 kg", qty:4, price:180, status:"In Process", date:"Today, 12 May", slot:"Pickup 4:00 PM", img:PARTNERS[2].img },
-    { id:"BB-2790", partner:"FreshWash Laundry", service:"Dry Cleaning • 2 pcs", qty:2, price:320, status:"Ready", date:"Yesterday", slot:"Delivered 7:30 PM", img:PARTNERS[0].img },
+    { id:"BB-2841", partner:"SmartWash Laundry", service:"Wash & Fold • 4 kg", qty:4, price:180, status:"In Process", date:"Today, 12 May", slot:"Pickup 4:00 PM", img:"/images/bento-smartwash.webp" },
+    { id:"BB-2790", partner:"FreshWash Laundry", service:"Dry Cleaning • 2 pcs", qty:2, price:320, status:"Ready", date:"Yesterday", slot:"Delivered 7:30 PM", img:"/images/bento-freshwash.webp" },
   ]);
   const [kg, setKg] = useState(4);
   const [calcService, setCalcService] = useState("Wash & Fold");
@@ -102,13 +95,13 @@ export default function App(){
     if(sort==="rating") list=[...list].sort((a,b)=>b.rating-a.rating);
     if(sort==="nearest") list=[...list].sort((a,b)=>parseFloat(a.distance)-parseFloat(b.distance));
     return list;
-  },[search,sort]);
+  },[search,sort,PARTNERS]);
 
   const calcPrice = useMemo(()=>{
-    const result = estimateLaundry(samplePartners, calcService, kg, express)!;
-    const best = PARTNERS.find(p => p.name === result.partner.name)!;
-    return { base: result.rate, unit: result.unit, total: result.total, best };
-  },[kg,calcService,express]);
+    const result = estimateLaundry(PARTNERS, calcService, kg, express);
+    return result ? { base: result.rate, unit: result.unit, total: result.total, best: result.partner } : null;
+  },[kg,calcService,express,PARTNERS]);
+  const calcUnit = pricingServices.find(s => s.name === calcService)?.unit || "kg";
 
   const totalPrice = selected ? Math.round(priceFor(selected, service)*qty*(coupon?0.9:1)) : 0;
   const confirmBooking=()=>{ setSelected(null); showToast("Preview only — live booking and payments are not connected."); };
@@ -246,12 +239,12 @@ export default function App(){
             <h2 className="font-display font-black text-3xl sm:text-4xl mt-2 leading-tight">Know your price<br/><span className="text-gradient-orange">before you book.</span></h2>
             <p className="text-slate-400 font-medium text-sm mt-3 max-w-md">No hidden charges. Drag the slider, pick a service — we instantly show the best price near you.</p>
             <div className="mt-8">
-              <div className="flex justify-between items-center mb-3"><label className="text-sm font-black">How many {calcPrice.unit}?</label><span className="bg-white text-slate-900 font-display font-black text-xl px-4 py-1.5 rounded-full">{kg} {calcPrice.unit}</span></div>
+              <div className="flex justify-between items-center mb-3"><label className="text-sm font-black">How many {calcUnit}?</label><span className="bg-white text-slate-900 font-display font-black text-xl px-4 py-1.5 rounded-full">{kg} {calcUnit}</span></div>
               <input type="range" min={1} max={15} value={kg} onChange={e=>setKg(Number(e.target.value))} className="w-full"/>
               <div className="flex justify-between text-[11px] font-bold text-slate-500 mt-2"><span>1</span><span>15</span></div>
             </div>
             <div className="flex flex-wrap gap-2 mt-6">{["Wash & Fold","Ironing","Dry Cleaning","Shoe Care"].map(s=>(
-              <button key={s} onClick={()=>setCalcService(s)} className={`px-4 py-2.5 rounded-full text-xs font-black border-2 transition ${calcService===s?"bg-white text-slate-900 border-white":"border-white/20 text-white hover:border-white/50"}`}>{s} • {s==="Wash & Fold"?"₹45":s==="Ironing"?"₹20":s==="Dry Cleaning"?"₹100":"₹149"}</button>
+              <button key={s} onClick={()=>setCalcService(s)} className={`px-4 py-2.5 rounded-full text-xs font-black border-2 transition ${calcService===s?"bg-white text-slate-900 border-white":"border-white/20 text-white hover:border-white/50"}`}>{s}</button>
             ))}</div>
             <label className="mt-5 flex items-center justify-between bg-white/10 border border-white/15 rounded-2xl p-4 cursor-pointer">
               <span className="text-sm font-black flex items-center gap-2"><Zap className="w-4 h-4 text-amber-400"/> Express Delivery (+30%) <span className="text-slate-400 font-bold text-xs">Same day</span></span>
@@ -260,15 +253,15 @@ export default function App(){
           </div>
           <div className="lg:col-span-5 bg-white p-6 sm:p-10 flex flex-col justify-center">
             <p className="text-xs font-black tracking-widest text-slate-400 uppercase">Estimated Total</p>
-            <p className="font-display font-black text-6xl mt-2">₹{calcPrice.total}</p>
-            <p className="text-sm font-bold text-slate-500 mt-1">{calcService} • {kg} {calcPrice.unit} {express?"• Express":""} • Pickup FREE</p>
+            {calcPrice ? <><p className="font-display font-black text-6xl mt-2">₹{calcPrice.total}</p>
+            <p className="text-sm font-bold text-slate-500 mt-1">{calcService} • {kg} {calcUnit} {express?"• Express":""} • Pickup FREE</p>
             <div className="mt-5 bg-blue-50 border border-blue-100 rounded-2xl p-4 flex items-center gap-3">
               <img src={calcPrice.best.img} className="w-14 h-14 rounded-xl object-cover" alt=""/>
-              <div className="flex-1"><p className="text-[10px] font-black tracking-wider text-blue-600 uppercase">Best Price Near You</p><p className="font-black text-sm">{calcPrice.best.name} • ₹{calcPrice.base}/{calcPrice.unit}</p><p className="text-xs font-bold text-slate-500">{calcPrice.best.area} • {calcPrice.best.distance}</p></div>
+              <div className="flex-1"><p className="text-[10px] font-black tracking-wider text-blue-600 uppercase">Best Price Near You</p><p className="font-black text-sm">{calcPrice.best.name} • ₹{calcPrice.base}/{calcUnit}</p><p className="text-xs font-bold text-slate-500">{calcPrice.best.area} • {calcPrice.best.distance}</p></div>
               <Star className="w-5 h-5 fill-amber-400 text-amber-400"/>
             </div>
             <button onClick={()=>{setSelected(calcPrice.best); setQty(kg); setService(calcService);}} className="mt-5 w-full bg-gradient-to-r from-blue-600 to-sky-500 text-white font-black py-4 rounded-full shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2 hover:scale-[1.01] transition">Book at ₹{calcPrice.total} <ArrowRight className="w-4 h-4"/></button>
-            <p className="text-center text-[11px] font-bold text-slate-400 mt-3 flex items-center justify-center gap-1"><ShieldCheck className="w-3.5 h-3.5"/> Free cancellation • Pay via Wallet / UPI / Cash</p>
+            <p className="text-center text-[11px] font-bold text-slate-400 mt-3">Estimate only — booking and payment are not connected.</p></> : <p className="mt-4">{partnersLoading ? "Loading prices…" : partnersError ? "Unable to load prices." : "No partner offers this service."}</p>}
           </div>
         </div>
       </section>
@@ -283,7 +276,7 @@ export default function App(){
           </div>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((p,idx)=>(
+          {partnersLoading && <p>Loading partners…</p>}{partnersError && <p role="alert">Unable to load partners. Please try again later.</p>}{filtered.map((p,idx)=>(
             <motion.article key={p.id} initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:idx*0.06}} className="group bg-white rounded-[28px] overflow-hidden border border-white shadow-[0_14px_40px_rgba(15,23,42,0.08)] hover:shadow-[0_24px_50px_rgba(15,23,42,0.14)] hover:-translate-y-1.5 transition-all">
               <div className="relative h-44 overflow-hidden">
                 <img src={p.img} className="w-full h-full object-cover group-hover:scale-110 transition duration-700" alt={p.name}/>
@@ -304,7 +297,7 @@ export default function App(){
             </motion.article>
           ))}
         </div>
-        {filtered.length===0&&<div className="text-center py-14 bg-white rounded-[28px] mt-4"><p className="font-black">No partners found for “{search}”</p><button onClick={()=>setSearch("")} className="mt-3 bg-blue-600 text-white text-xs font-black px-4 py-2 rounded-full">Clear Search</button></div>}
+        {!partnersLoading && !partnersError && filtered.length===0&&<div className="text-center py-14 bg-white rounded-[28px] mt-4"><p className="font-black">No partners found for “{search}”</p><button onClick={()=>setSearch("")} className="mt-3 bg-blue-600 text-white text-xs font-black px-4 py-2 rounded-full">Clear Search</button></div>}
       </section>
 
       {/* HOW IT WORKS */}
