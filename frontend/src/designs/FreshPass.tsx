@@ -60,6 +60,7 @@ export default function Auth({
   initial,
   onModeChange,
 }: Props) {
+  const authScrolled = useScrolled();
   const flipped = initial === "register";
   const [login, loginState] = useLoginMutation();
   const [register, registerState] = useRegisterMutation();
