@@ -148,6 +148,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
   const [device, setDevice] = useState("desktop");
   const [canvasMode, setCanvasMode] = useState("section");
   const [addOpen, setAddOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [librarySearch, setLibrarySearch] = useState("");
   const [libraryGroup, setLibraryGroup] = useState("all");
   const [draggedId, setDraggedId] = useState(null);
@@ -211,8 +212,10 @@ export function BuilderPanel({ db, notify, partners = [] }) {
     commit({ ...draft, blocks: next });
   };
   const removeBlock = (id) => {
-    commit({ ...draft, blocks: blocks.filter((b) => b.id !== id) });
-    if (selectedId === id) setSelectedId(null);
+    const index = blocks.findIndex((block) => block.id === id);
+    const remaining = blocks.filter((block) => block.id !== id);
+    commit({ ...draft, blocks: remaining });
+    if (selectedId === id) setSelectedId(remaining[Math.min(index, remaining.length - 1)]?.id || null);
   };
   const duplicateBlock = (id) => {
     const source = blocks.find((b) => b.id === id);
@@ -232,6 +235,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
     setSelectedId(block.id);
     setCanvasMode("section");
     setAddOpen(false);
+    setLibraryOpen(false);
     setTab("blocks");
     notify(`${BLOCK_TYPES[type].label} added`);
   };
@@ -242,8 +246,8 @@ export function BuilderPanel({ db, notify, partners = [] }) {
     notify(`${THEME_PRESETS[key].label} palette applied`);
   };
 
-  const publish = () => { adminActions.saveDesign(draft); notify("Published — the live home page updated"); };
-  const discard = () => { setDraft(design); setHistory([]); setFuture([]); notify("Draft discarded"); };
+  const publish = () => { adminActions.saveDesign(draft); notify("Saved in this browser — preview updated"); };
+  const discard = () => { setDraft(design); setSelectedId(design.blocks?.some((block) => block.id === selectedId) ? selectedId : design.blocks?.[0]?.id || null); setHistory([]); setFuture([]); notify("Draft discarded"); };
 
   const vars = { city: "Bhubaneswar", name: "Ritika" };
 
@@ -253,9 +257,9 @@ export function BuilderPanel({ db, notify, partners = [] }) {
       <Card pad="p-3 sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-0 flex-1">
-            <p className="builder-eyebrow">WEBSITE <span>›</span> PAGE BUILDER</p><p className="font-display font-black text-base text-slate-900 leading-tight">Home page builder <span className="builder-live">● Live editing</span></p>
+            <p className="builder-eyebrow">YOUR WEBSITE <span>›</span> PAGE BUILDER</p><p className="font-display font-black text-base text-slate-900 leading-tight">Home page builder <span className="builder-live">● Browser preview</span></p>
             <p className="text-[11px] font-semibold text-slate-500">
-              {blocks.length} sections · {blocks.filter((b) => b.enabled).length} visible · choose a section to edit
+              Choose a section, make it yours, and preview your changes.
             </p>
           </div>
           <div className="flex items-center gap-1">
@@ -275,6 +279,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
         )}
       </Card>
 
+      <div className="builder-journey" aria-label="Editing steps"><div><span>01</span><strong>Choose</strong><small>Select a section</small></div><i /><div><span>02</span><strong>Make it yours</strong><small>Edit content on the right</small></div><i /><div><span>03</span><strong>Preview & publish</strong><small>Saved in this browser</small></div></div>
       <div className="builder-layout">
         {/* left rail: blocks / theme / seo */}
         <div className="builder-library space-y-3">
@@ -288,7 +293,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
 
           {tab === "blocks" && (
             <div className="builder-library-stack space-y-3">
-            <Card pad="p-3" className="builder-library-card" role="region" aria-label="Sections library">
+            {libraryOpen && <Card pad="p-3" className="builder-library-card" role="region" aria-label="Sections library">
               <div className="builder-library-heading"><div><p>Sections library</p><span>Build your page, your way</span></div><Layers size={17} /></div>
               <label className="builder-search"><Search size={15} /><input value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} placeholder="Search sections..." aria-label="Search sections" /></label>
               <div className="builder-filters">
@@ -300,35 +305,33 @@ export function BuilderPanel({ db, notify, partners = [] }) {
                 {!libraryTypes.length && <p className="builder-empty">No sections found.</p>}
               </div>
               <p className="builder-library-hint">Select a section to add it to your page</p>
-            </Card>
+            </Card>}
             <Card pad="p-3" className="builder-sections-card">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Page sections</p>
+                <div className="builder-map-heading"><span>YOUR PAGE</span><p>Page sections</p></div>
                 <Btn size="sm" onClick={() => setAddOpen(true)}><Plus className="w-3 h-3" /> Add</Btn>
               </div>
-              <div className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
+              <p className="builder-map-caption">Select a section to edit · drag to reorder</p>
+              <div className="builder-map-list space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
                 {blocks.map((block, i) => {
                   const def = BLOCK_TYPES[block.type];
                   const IconCmp = TYPE_ICONS[block.type] || Layers;
                   const active = block.id === selectedId;
                   return (
-                    <div key={block.id} draggable onDragStart={() => setDraggedId(block.id)} onDragEnd={() => setDraggedId(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); dropBefore(block.id); }} className={`rounded-2xl border transition ${active ? "border-blue-400 bg-blue-50/60" : "border-slate-200 bg-white"}`}>
-                      <div className="flex items-center gap-1.5 p-2">
-                        <GripVertical className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-                        <button onClick={() => { setSelectedId(block.id); setCanvasMode("section"); }} className="flex items-center gap-1.5 min-w-0 flex-1 text-left">
-                          <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${block.enabled ? CHIP.blue : CHIP.slate}`}><IconCmp className="w-3 h-3" /></span>
-                          <span className={`text-[11px] font-black truncate ${block.enabled ? "text-slate-800" : "text-slate-400 line-through"}`}>{block.label || def?.label}</span>
-                        </button>
-                        <button onClick={() => patchBlock(block.id, { enabled: !block.enabled })} aria-label="Toggle visibility" className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
-                          {block.enabled ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-                        </button>
-                        <button onClick={() => moveBlock(block.id, -1)} disabled={i === 0} aria-label="Move up" className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center disabled:opacity-30 shrink-0"><ArrowUp className="w-3 h-3" /></button>
-                        <button onClick={() => moveBlock(block.id, 1)} disabled={i === blocks.length - 1} aria-label="Move down" className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center disabled:opacity-30 shrink-0"><ArrowDown className="w-3 h-3" /></button>
-                        <button onClick={() => duplicateBlock(block.id)} aria-label="Duplicate" className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0"><Copy className="w-3 h-3" /></button>
-                        <button onClick={() => removeBlock(block.id)} aria-label="Delete" className="w-6 h-6 rounded-full bg-red-50 text-red-500 flex items-center justify-center shrink-0"><Trash2 className="w-3 h-3" /></button>
-                      </div>
-
-
+                    <div key={block.id} draggable onDragStart={() => setDraggedId(block.id)} onDragEnd={() => setDraggedId(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); dropBefore(block.id); }} className={`builder-map-item ${active ? "is-selected" : ""}`}>
+                      <button onClick={() => { setSelectedId(block.id); setCanvasMode("section"); }} aria-pressed={active} className="builder-map-select">
+                        <span className="builder-map-number">{String(i + 1).padStart(2, "0")}</span>
+                        <span className={`builder-map-icon ${block.enabled ? CHIP.blue : CHIP.slate}`}><IconCmp size={15} /></span>
+                        <span className="builder-map-copy"><strong>{block.label || def?.label}</strong><small>{block.enabled ? "Visible on page" : "Hidden from page"}</small></span>
+                        <GripVertical size={14} className="builder-map-grip" />
+                      </button>
+                      {active && <div className="builder-map-actions" aria-label="Selected section actions">
+                        <button onClick={() => moveBlock(block.id, -1)} disabled={i === 0} aria-label="Move up" title="Move up"><ArrowUp size={14}/></button>
+                        <button onClick={() => moveBlock(block.id, 1)} disabled={i === blocks.length - 1} aria-label="Move down" title="Move down"><ArrowDown size={14}/></button>
+                        <button onClick={() => patchBlock(block.id, { enabled: !block.enabled })} aria-label="Toggle visibility" title={block.enabled ? "Hide section" : "Show section"}>{block.enabled ? <Eye size={14}/> : <EyeOff size={14}/>}</button>
+                        <button onClick={() => duplicateBlock(block.id)} aria-label="Duplicate" title="Duplicate section"><Copy size={14}/></button>
+                        <button onClick={() => removeBlock(block.id)} aria-label="Delete" title="Delete section" className="danger"><Trash2 size={14}/></button>
+                      </div>}
                     </div>
                   );
                 })}
@@ -340,6 +343,7 @@ export function BuilderPanel({ db, notify, partners = [] }) {
                   </div>
                 )}
               </div>
+              <button className="builder-browse-library" aria-expanded={libraryOpen} onClick={() => setLibraryOpen(!libraryOpen)}><Plus size={15}/>{libraryOpen ? "Close section library" : "Explore section library"}</button>
             </Card>
             </div>
           )}
@@ -502,7 +506,8 @@ export function BuilderPanel({ db, notify, partners = [] }) {
           <div className="builder-inspector-tabs"><button className={tab === "blocks" ? "active" : ""} onClick={() => setTab("blocks")}><Layers size={15}/> Content</button><button className={tab === "theme" ? "active" : ""} onClick={() => setTab("theme")}><Palette size={15}/> Style</button><button aria-label="Advanced settings" className={tab === "seo" ? "active" : ""} onClick={() => setTab("seo")}><Globe size={15}/> Advanced</button></div>
           {selectedBlock && selectedDef ? <div className="builder-inspector-body">
             <div className="builder-inspector-title"><div><span>SECTION SETTINGS</span><h3>{selectedBlock.label || selectedDef.label}</h3></div><button aria-label="Close section settings" onClick={() => setSelectedId(null)}>×</button></div>
-            <p className="builder-inspector-description">Customize this section and see your changes on the canvas.</p>
+            <p className="builder-inspector-description">Change the details here. Your preview updates as you type.</p>
+            <div className="builder-editing-badge"><span className="builder-editing-dot"/> Editing {selectedIndex + 1} of {blocks.length}<span>{selectedBlock.enabled ? "VISIBLE" : "HIDDEN"}</span></div>
             <div className="space-y-3">
               <Field label="Section name"><TextInput value={selectedBlock.label || ""} onChange={(e) => patchBlock(selectedBlock.id, { label: e.target.value })} /></Field>
               {selectedDef.fields.map((field) => <BlockField key={field.key} field={field} value={selectedBlock[field.key]} onChange={(value) => patchBlock(selectedBlock.id, { [field.key]: value })} />)}
