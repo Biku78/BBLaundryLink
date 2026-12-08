@@ -52,8 +52,8 @@ Production hosting must serve the app's `index.html` for client-side routes (SPA
 
 The uploaded source designs are integrated directly, rather than approximated from screenshots:
 
-- `src/designs/MarketplaceDesign.tsx`: supplied `App-2.tsx`, used for `/`.
-- `src/designs/CustomerDesign.tsx`: supplied `App.tsx`, used for `/dashboard` and public `/dashboard/preview`.
+- `src/pages/HomePage.jsx`: public homepage rendered from the database-backed page builder.
+- `src/designs/CustomerDesign.jsx`: supplied `App.tsx`, used for `/dashboard` and public `/dashboard/preview`.
 - The existing `/images/logo.webp` is unchanged and used in both headers.
 - Login and Register buttons open the real auth routes. Protected dashboard access, Redux/RTK Query authentication, account name/email (including backend capitalized fields), and actual logout are retained.
 - External photo URLs have been replaced with bundled WebP assets; neutral illustrative avatars avoid broken remote profile photos.
@@ -67,7 +67,7 @@ Bootstrap remains in place for auth and other existing pages. The supplied desig
 
 ## Unified customer access — supplied Fresh Pass design
 
-`src/designs/FreshPass.tsx` integrates the uploaded `Auth.tsx`: a single 3D clothing-care-label card with Login on the front and Register on the back. The supplied stitched border, tag hole, barcode, care symbols, photography panels, and flip controls are retained. The unchanged original logo and bundled local photos replace missing reference image paths. `AccountPage.jsx` handles `/login` and `/register`, redirects authenticated users, and connects card modes with the routes.
+`src/designs/FreshPass.jsx` integrates the uploaded `Auth.tsx`: a single 3D clothing-care-label card with Login on the front and Register on the back. The supplied stitched border, tag hole, barcode, care symbols, photography panels, and flip controls are retained. The unchanged original logo and bundled local photos replace missing reference image paths. `AccountPage.jsx` handles `/login` and `/register`, redirects authenticated users, and connects card modes with the routes.
 
 Login/register use the existing Redux/RTK Query endpoints. Successful registration flips to Login and prefills the new email; it does not bypass login. A confirmation-password field replaces the unsupported referral field to match backend validation. City is a display preference only and is not sent to the existing registration endpoint. Google, OTP and password-reset controls explain their unavailable status rather than faking authentication or sending codes. All sample offers are labeled as previews.
 

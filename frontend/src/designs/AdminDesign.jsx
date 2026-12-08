@@ -12,7 +12,7 @@ import { CHIP } from "./adminTones";
 import { OverviewPanel, OrdersPanel, PartnersPanel, CustomersPanel, ServicesPanel, OffersPanel, PaymentsPanel, ReviewsPanel } from "./AdminPanels";
 import { SettingsPanel } from "./AdminSettings";
 import { RolesPanel, StaffPanel } from "./AdminRbac";
-import { BuilderPanel } from "./AdminBuilder";
+import LiveHomepageBuilder from "./LiveHomepageBuilder";
 import { visibleModules, landingFor } from "../services/adminApi";
 import "./admin.css";
 
@@ -122,7 +122,7 @@ export default function AdminDashboard() {
     payments: <PaymentsPanel db={db} notify={notify} />,
     reviews: <ReviewsPanel db={db} notify={notify} />,
     settings: <SettingsPanel db={db} notify={notify} currentRole={roleName} go={go} />,
-    cms: <BuilderPanel db={db} notify={notify} partners={db.partners || []} />,
+    cms: <LiveHomepageBuilder db={db} notify={notify} />,
     roles: <RolesPanel db={db} notify={notify} currentRole={roleName} />,
     staff: <StaffPanel db={db} notify={notify} />,
   }[activeTab];

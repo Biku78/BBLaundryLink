@@ -22,6 +22,7 @@ func StartServer() {
 	routes.HealthRoutes(router)
 	routes.AuthRoutes(router)
 	routes.PartnerRoutes(router)
+	routes.HomepageRoutes(router)
 
 	err := router.Run(":6060")
 

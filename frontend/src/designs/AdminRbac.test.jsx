@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, cleanup, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
@@ -8,6 +8,13 @@ import authReducer from "../features/auth/authSlice";
 import { api } from "../services/api";
 import { adminActions, can, visibleModules, landingFor, getSnapshot } from "../services/adminApi";
 import AdminDesign from "../designs/AdminDesign";
+
+// These legacy tests exercise the editor and local demo role model in isolation.
+// The server-backed wrapper has separate tests in LiveHomepageBuilder.test.jsx.
+vi.mock("./LiveHomepageBuilder", async () => {
+  const { BuilderPanel } = await import("./AdminBuilder");
+  return { default: ({ db, notify }) => <BuilderPanel db={db} notify={notify} partners={db.partners || []} /> };
+});
 import { DEFAULT_HOME_CONTENT, getPath } from "../data/homeContent";
 
 function renderAs(role) {
